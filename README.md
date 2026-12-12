@@ -63,8 +63,8 @@ Without step 6 (empty `config.js`) the app runs in **demo mode**: data stays in 
 - **Try it locally:** `python3 -m http.server 8765` in this folder, then open http://localhost:8765.
 - **Change the app:** edit, commit and push. Pages updates within a minute or two. If phones keep showing the
   old version, raise the cache name in `sw.js` (`kitchen-v1` → `kitchen-v2`).
-- **Backups:** Supabase's free plan has no backups you can download. Now and then export the tables
-  (Table Editor → each table → Export to CSV).
+- **Backups:** Supabase's free plan has no backups you can restore yourself. A weekly GitHub Actions job in a
+  separate **private** repo copies the database (and photos) there; its README explains the setup and how to restore.
 
 ## Costs and limits
 
