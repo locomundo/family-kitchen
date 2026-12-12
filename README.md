@@ -56,6 +56,8 @@ Without step 6 (empty `config.js`) the app runs in **demo mode**: data stays in 
 
 - **Add a family member:** add their email to the `members` table (Table Editor → members, with a name).
   They sign in with their email and get a code. Remove the row to take access away.
+  The first email often lands in **spam** (a new Gmail account sending automated mail). Mark it "Not spam"
+  once, or add the sender to contacts, and later ones arrive normally.
 - **Sign-in without email:** someone who has set a password ("Change password" at the bottom of the app) can use
   "I have a password". To reset a password: Authentication → Users → the person → reset or set a new one.
 - **Try it locally:** `python3 -m http.server 8765` in this folder, then open http://localhost:8765.
