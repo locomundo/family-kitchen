@@ -1,0 +1,15 @@
+id: kitchen-7q8.1
+epic: kitchen-7q8
+story: "A notes table stores each note with its writer and date, and only the writer can change or delete it."
+intent: "The writer-only rule must hold in the database, not only in the app."
+in_scope:
+  - "A recipe_notes table in supabase/schema.sql with row level security: members read all notes, insert as themselves, update and delete only their own."
+out_of_scope:
+  - "The app screens for notes."
+constraints:
+  - "The policies compare the note's writer to the signed-in email, like the members check; schema.sql stays safe to run again."
+acceptance_criteria:
+  - "C1: schema.sql lets a member edit or delete a note only when the note's writer is the signed-in email"
+    # observed by: a test that reads the policies in supabase/schema.sql; the epic's demo checks the live database; earlier: none
+expected_diff_size: small (<150 lines)
+test_ref:

@@ -1,0 +1,15 @@
+id: kitchen-xiq.2
+epic: kitchen-xiq
+story: "The app shows the three phases by name (Strict, Month 3, Reintroduce) everywhere, so the app and the tracker page cannot disagree on numbers."
+intent: "Phase numbers changed meaning when Ramp-up left the app; names keep it clear."
+in_scope:
+  - "One label function used by the phase filter chips, the recipe tags, and the Fits phase boxes in the form."
+out_of_scope:
+  - "Moving the stored phases of existing recipes (a separate story)."
+constraints:
+  - "The database keeps storing phases as numbers 1, 2, 3; only what is shown changes."
+acceptance_criteria:
+  - "C1: the phase filter and the recipe tags read Strict, Month 3 and Reintroduce, and never a bare number, when a recipe with phases [1, 2] is rendered"
+    # observed by: a unit test of the label function; earlier: none
+expected_diff_size: small (<150 lines)
+test_ref:

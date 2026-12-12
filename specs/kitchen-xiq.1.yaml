@@ -1,0 +1,15 @@
+id: kitchen-xiq.1
+epic: kitchen-xiq
+story: "A pure function tells, for one ingredient line, which phases a food is avoided or limited in, so every other part of the app can warn from the same rules."
+intent: "Every later check (tags, form suggestions, the seed review list) needs one shared, testable matcher."
+in_scope:
+  - "A plain JavaScript module (like shopping.js) exporting matchFoods(line, rules), loadable in the browser and in Node, plus ./test wired to run node --test."
+out_of_scope:
+  - "Showing anything in the app; loading rules from Supabase."
+constraints:
+  - "Word matching handles plurals and grey areas: black pepper (spice) is allowed, bell or red pepper is not; an exception list per food covers this."
+acceptance_criteria:
+  - "C1: matchFoods('2 ripe tomatoes', rules) returns avoid for Strict and Month 3 and nothing for Reintroduce, when the made-up rules mark tomato as avoid until Reintroduce"
+    # observed by: a node --test unit test with a made-up rules list; earlier: none
+expected_diff_size: small (<150 lines)
+test_ref:

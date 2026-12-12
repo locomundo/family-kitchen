@@ -1,0 +1,15 @@
+id: kitchen-7q8.2
+epic: kitchen-7q8
+story: "A recipe page lists its notes and lets a member add, edit and delete their own."
+intent: "This is where the family reads and writes notes."
+in_scope:
+  - "A render function for the notes list and the add, edit and delete actions on the recipe page."
+out_of_scope:
+  - "Offline queueing (a separate story)."
+constraints:
+  - "Note text is escaped like the rest of the app."
+acceptance_criteria:
+  - "C1: a recipe page lists its notes newest first, with the writer's name and the date, and shows Edit only on the signed-in member's own notes"
+    # observed by: a unit test of the render function; earlier: none
+expected_diff_size: small (<150 lines)
+test_ref:

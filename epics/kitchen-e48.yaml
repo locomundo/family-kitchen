@@ -1,0 +1,20 @@
+id: kitchen-e48
+title: "Book recipes, checked before loading"
+outcome: >-
+  The book's recipes and meal ideas are in the app, each with a vegetarian version and with phases
+  checked against the food list.
+intent: >-
+  A large amount of the book goes into the app at once; nothing may arrive without a vegetarian
+  version, and nothing may be loaded twice or come back after it was rejected.
+constraints:
+  - "Recipes stay in private/ and Supabase only."
+  - "Every meat or fish recipe has a vegetarian version: a swap in the dish (chickpeas instead of chicken) or a ready alternative (a veggie burger, quinoa falafel from the freezer). An alternative that names another recipe must exist in the list. The build stops and names a recipe with neither; it never drops it."
+  - "Recipes are reviewed before loading: the build prints a review list, and a recipe marked skip never reaches Supabase and stays in the file, so it is not converted again."
+  - "Running the generated SQL twice adds nothing new."
+  - "Tests use made-up recipes."
+out_of_scope:
+  - "Importing from the Kindle edition automatically."
+  # Not a story yet: adding the book's recipes and meal ideas themselves (content work in private/, in batches, after the build stories).
+demo: >-
+  Run the build, read the review list, paste the SQL into Supabase twice; the new recipes appear
+  once, with their tags.
