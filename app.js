@@ -173,6 +173,7 @@ function viewLogin() {
     <h2>Sign in</h2>
     ${sent ? `
       <p>We sent an email to <b>${esc(sent)}</b>. Tap the link in it, or type the 6-digit code here.</p>
+      <p class="muted small">Can't find it? It can take a minute, and it may be in your <b>spam</b> folder. If it is, mark it "Not spam" so the next one arrives normally.</p>
       <form class="stack" data-form="code">
         <label class="field">Code<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label>
         <div class="row"><button class="btn primary">Sign in</button><button type="button" class="btn ghost" data-act="login-reset">Use another email</button></div>
