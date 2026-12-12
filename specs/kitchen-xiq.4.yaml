@@ -1,0 +1,15 @@
+id: kitchen-xiq.4
+epic: kitchen-xiq
+story: "The book's food list lives in Supabase, built from a private file, so the app can check recipes on every device."
+intent: "The list is from the book and must not be in the public repo."
+in_scope:
+  - "A food rules table in supabase/schema.sql readable by members only, a build tool that turns private/food-rules.mjs into SQL, and the app loading the rules."
+out_of_scope:
+  - "The real food list content (it stays in private/)."
+constraints:
+  - "Each food has match words, exceptions, and per-phase status: ok, avoid, or limit with a short limit text (3 times a week). Rows have a stable id so the SQL is safe to run twice."
+acceptance_criteria:
+  - "C1: the build turns a two-food made-up list into SQL that adds both foods, and a second run adds nothing new"
+    # observed by: a test of the generated SQL text and of the rules in schema.sql; earlier: none
+expected_diff_size: small (<150 lines)
+test_ref:

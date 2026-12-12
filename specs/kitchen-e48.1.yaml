@@ -1,0 +1,15 @@
+id: kitchen-e48.1
+epic: kitchen-e48
+story: "The seed build stops and names any meat or fish recipe without a vegetarian version, so none reaches the app without one."
+intent: "The daughter is vegetarian; every family dinner needs a version for her."
+in_scope:
+  - "A check in tools/build-seed.mjs: a meat or fish recipe needs a swap or an alternative; an alternative that names another recipe must exist in the list."
+out_of_scope:
+  - "Writing the vegetarian versions (content work)."
+constraints:
+  - "The build never drops a recipe; it stops with the recipe's title and the reason. A recipe that is vegetarian already needs neither."
+acceptance_criteria:
+  - "C1: the build stops and names the recipe when a meat or fish recipe has no swap and no alternative, or when its alternative names a recipe that does not exist"
+    # observed by: a test with made-up recipes; earlier: none
+expected_diff_size: small (<150 lines)
+test_ref:

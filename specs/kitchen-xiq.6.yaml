@@ -1,0 +1,15 @@
+id: kitchen-xiq.6
+epic: kitchen-xiq
+story: "While adding or editing a recipe, the form ticks the phases the ingredients fit, and the human can change them before saving."
+intent: "Phases get set right without checking the book by hand."
+in_scope:
+  - "A suggestion function from ingredient lines, rules and the form's current state, wired to the ingredients field."
+out_of_scope:
+  - "Saving phases without the human seeing the form."
+constraints:
+  - "A box the human ticked or unticked by hand stays as they left it; only boxes they have not touched follow the suggestion. Limit foods do not untick a box."
+acceptance_criteria:
+  - "C1: adding 2 tomatoes to the ingredients unticks Strict and Month 3, and a box ticked by hand after that stays ticked"
+    # observed by: a unit test of the suggestion function with the form state passed in; earlier: none
+expected_diff_size: small (<150 lines)
+test_ref:

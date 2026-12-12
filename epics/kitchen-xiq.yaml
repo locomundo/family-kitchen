@@ -1,0 +1,21 @@
+id: kitchen-xiq
+title: "Phase check from the book's food lists"
+outcome: >-
+  A recipe shows which phases it fits, with an "avoid" warning or a softer "limit" tag that names
+  the food, and the add/edit form ticks the phases it thinks fit.
+intent: >-
+  Checking each ingredient against The Candida Cure's "Foods to Eat" and "Foods to Avoid" lists by
+  hand is slow and easy to get wrong, for the book's recipes and for any other recipe.
+constraints:
+  - "Three named phases: Strict (days 1-60 of the strict diet), Month 3 (days 61-90) and Reintroduce. The app shows the name, never a bare number. Ramp-up is not an app phase."
+  - "The food list comes from the book: it lives only in the git-ignored private/ folder and in Supabase, readable by family members. Tests use a short made-up list."
+  - "The final choice of phases stays with the human: the app warns and suggests, never sets phases by itself."
+  - "A food the book says to limit gets a softer limit tag and never takes a phase away from a recipe."
+  - "Tests run with Node's built-in test runner through ./test, with no new dependencies."
+out_of_scope:
+  - "Counting how often a limit food is eaten."
+  - "The Candida Reset tracker page: it is changed separately."
+demo: >-
+  A recipe with tomato says "Strict: avoid tomato" and fits only Reintroduce; a recipe with sweet
+  potato says "limit sweet potato, 3 times a week" and still fits Strict; typing tomatoes into the
+  form unticks Strict and Month 3.
