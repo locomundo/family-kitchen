@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "kitchen",
+  "project_id": "83c9142c-369e-44bc-8d2f-514650a7aff9"
+}
