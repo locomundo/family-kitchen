@@ -102,7 +102,15 @@ async function pull() {
   const out = {};
   S.loadError = "";
   const me = await sb.from("members").select("*");
-  if (me.error) { if (!isNetwork(me.error)) { S.loadError = "Couldn't check the family list: " + me.error.message; render(); } return; }
+  if (me.error) {
+    if (!isNetwork(me.error)) {
+      // Which database role did the request use? "authenticated" is expected once signed in.
+      const tok = (await sb.auth.getSession()).data.session?.access_token || "";
+      let role = "none"; try { role = JSON.parse(atob(tok.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).role; } catch {}
+      S.loadError = `Couldn't check the family list: ${me.error.message} (role: ${role})`; render();
+    }
+    return;
+  }
   S.notMember = !me.data.length; S.members = me.data;
   if (S.notMember) { render(); return; }
   for (const t of TABLES) {
