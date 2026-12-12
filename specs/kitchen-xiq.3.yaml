@@ -23,4 +23,4 @@ acceptance_criteria:
   - "C3: the SQL never saves a recipe with no phase: it updates only recipes that keep at least one phase, and first lists the ones that would have none, by id and title"
     # observed by: the story's own Node test, reading the SQL text from migrationSql(); earlier: none; read: the spec's constraint on recipes left with no phase
 expected_diff_size: small (<150 lines)
-test_ref:
+test_ref: tests/kitchen-xiq.3.test.mjs
