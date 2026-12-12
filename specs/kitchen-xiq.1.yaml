@@ -23,4 +23,4 @@ acceptance_criteria:
   - "C3: matchFoods('2 sweet potatoes', rules) returns limit with the text 3 times a week for Strict and Month 3, when the made-up rules mark sweet potato as a limit food"
     # observed by: the story's own node --test unit test with a made-up rules list; earlier: kitchen-xiq.5 C1 agrees; read: specs/kitchen-xiq.1.yaml, the book's limit on sweet potatoes, yams and winter squash
 expected_diff_size: small (<150 lines)
-test_ref:
+test_ref: tests/test_kitchen-xiq.1.sh

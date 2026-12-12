@@ -1,0 +1,3 @@
+C1 seen failing: C1: matchFoods 2 ripe tomatoes rules returns avoid for Strict
+C2 seen failing: C2: matchFoods 1 tsp black pepper rules returns no finding and
+C3 seen failing: C3: matchFoods 2 sweet potatoes rules returns limit with the
