@@ -23,4 +23,4 @@ acceptance_criteria:
   - "C3: sw.js keeps foods.js for offline use and its cache name is no longer kitchen-v4"
     # observed by: the story's own Node test, reading sw.js; earlier: none; read: sw.js SHELL list and CACHE name
 expected_diff_size: small (<150 lines)
-test_ref:
+test_ref: tests/kitchen-xiq.2.test.mjs
