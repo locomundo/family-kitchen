@@ -77,3 +77,8 @@
 <urn:kitchen:node-test-runner> <urn:kitchen:because> "The human chose to keep the Node test command in this story and rewrite the test in Node, over moving the command to a later story." <urn:kitchen:decisions> .
 <urn:kitchen:node-test-runner> <urn:kitchen:decided-on> "2026-12-12" <urn:kitchen:decisions> .
 <urn:kitchen:node-test-runner> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
+<urn:kitchen:merge-phases-together> <urn:kitchen:says> "Named phases in the app and Move existing recipes to the new phases merge close together, so old Ramp-up recipes show as Strict only briefly." <urn:kitchen:decisions> .
+<urn:kitchen:merge-phases-together> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:merge-phases-together> <urn:kitchen:because> "Nothing breaks in between; only labels are wrong for a short while (the recommendation, accepted)." <urn:kitchen:decisions> .
+<urn:kitchen:merge-phases-together> <urn:kitchen:decided-on> "2026-12-12" <urn:kitchen:decisions> .
+<urn:kitchen:merge-phases-together> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
