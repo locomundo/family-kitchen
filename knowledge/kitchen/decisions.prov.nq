@@ -490,3 +490,38 @@
 <urn:kitchen:s:55b1ec2ad3650011d0a86468646b5e65aa9eba87> <http://www.w3.org/ns/prov#wasDerivedFrom> "kitchen-xiq.1" <urn:kitchen:decisions:prov> .
 <urn:kitchen:s:55b1ec2ad3650011d0a86468646b5e65aa9eba87> <http://www.w3.org/ns/prov#generatedAtTime> "2026-12-12T19:10:55Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> <urn:kitchen:decisions:prov> .
 <urn:kitchen:s:55b1ec2ad3650011d0a86468646b5e65aa9eba87> <http://www.w3.org/ns/prov#wasAttributedTo> "Flavia Paganelli" <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:4a5747d99ecff1aa25e101413db6362952913049> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:4a5747d99ecff1aa25e101413db6362952913049> <http://www.w3.org/1999/02/22-rdf-syntax-ns#subject> <urn:kitchen:merge-phases-together> <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:4a5747d99ecff1aa25e101413db6362952913049> <http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate> <urn:kitchen:says> <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:4a5747d99ecff1aa25e101413db6362952913049> <http://www.w3.org/1999/02/22-rdf-syntax-ns#object> "Named phases in the app and Move existing recipes to the new phases merge close together, so old Ramp-up recipes show as Strict only briefly." <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:4a5747d99ecff1aa25e101413db6362952913049> <http://www.w3.org/ns/prov#wasDerivedFrom> "kitchen-xiq.2" <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:4a5747d99ecff1aa25e101413db6362952913049> <http://www.w3.org/ns/prov#generatedAtTime> "2026-12-12T19:37:32Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:4a5747d99ecff1aa25e101413db6362952913049> <http://www.w3.org/ns/prov#wasAttributedTo> "Flavia Paganelli" <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:3b50b2f10cf999c9415124f202396754a69d3b16> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:3b50b2f10cf999c9415124f202396754a69d3b16> <http://www.w3.org/1999/02/22-rdf-syntax-ns#subject> <urn:kitchen:merge-phases-together> <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:3b50b2f10cf999c9415124f202396754a69d3b16> <http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:3b50b2f10cf999c9415124f202396754a69d3b16> <http://www.w3.org/1999/02/22-rdf-syntax-ns#object> <urn:gier:decision> <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:3b50b2f10cf999c9415124f202396754a69d3b16> <http://www.w3.org/ns/prov#wasDerivedFrom> "kitchen-xiq.2" <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:3b50b2f10cf999c9415124f202396754a69d3b16> <http://www.w3.org/ns/prov#generatedAtTime> "2026-12-12T19:37:32Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:3b50b2f10cf999c9415124f202396754a69d3b16> <http://www.w3.org/ns/prov#wasAttributedTo> "Flavia Paganelli" <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:36848acc00a60a6fe88603251cf7997f97566507> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:36848acc00a60a6fe88603251cf7997f97566507> <http://www.w3.org/1999/02/22-rdf-syntax-ns#subject> <urn:kitchen:merge-phases-together> <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:36848acc00a60a6fe88603251cf7997f97566507> <http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate> <urn:kitchen:because> <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:36848acc00a60a6fe88603251cf7997f97566507> <http://www.w3.org/1999/02/22-rdf-syntax-ns#object> "Nothing breaks in between; only labels are wrong for a short while (the recommendation, accepted)." <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:36848acc00a60a6fe88603251cf7997f97566507> <http://www.w3.org/ns/prov#wasDerivedFrom> "kitchen-xiq.2" <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:36848acc00a60a6fe88603251cf7997f97566507> <http://www.w3.org/ns/prov#generatedAtTime> "2026-12-12T19:37:32Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:36848acc00a60a6fe88603251cf7997f97566507> <http://www.w3.org/ns/prov#wasAttributedTo> "Flavia Paganelli" <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:5a1bf564ce9c08b38131f9ed5dae43fa9785a59a> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:5a1bf564ce9c08b38131f9ed5dae43fa9785a59a> <http://www.w3.org/1999/02/22-rdf-syntax-ns#subject> <urn:kitchen:merge-phases-together> <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:5a1bf564ce9c08b38131f9ed5dae43fa9785a59a> <http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate> <urn:kitchen:decided-on> <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:5a1bf564ce9c08b38131f9ed5dae43fa9785a59a> <http://www.w3.org/1999/02/22-rdf-syntax-ns#object> "2026-12-12" <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:5a1bf564ce9c08b38131f9ed5dae43fa9785a59a> <http://www.w3.org/ns/prov#wasDerivedFrom> "kitchen-xiq.2" <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:5a1bf564ce9c08b38131f9ed5dae43fa9785a59a> <http://www.w3.org/ns/prov#generatedAtTime> "2026-12-12T19:37:32Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:5a1bf564ce9c08b38131f9ed5dae43fa9785a59a> <http://www.w3.org/ns/prov#wasAttributedTo> "Flavia Paganelli" <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:8ea77f3b189f7feca0ae24f67125f7742bb32db3> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:8ea77f3b189f7feca0ae24f67125f7742bb32db3> <http://www.w3.org/1999/02/22-rdf-syntax-ns#subject> <urn:kitchen:merge-phases-together> <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:8ea77f3b189f7feca0ae24f67125f7742bb32db3> <http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate> <urn:kitchen:decided-by> <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:8ea77f3b189f7feca0ae24f67125f7742bb32db3> <http://www.w3.org/1999/02/22-rdf-syntax-ns#object> "human" <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:8ea77f3b189f7feca0ae24f67125f7742bb32db3> <http://www.w3.org/ns/prov#wasDerivedFrom> "kitchen-xiq.2" <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:8ea77f3b189f7feca0ae24f67125f7742bb32db3> <http://www.w3.org/ns/prov#generatedAtTime> "2026-12-12T19:37:32Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> <urn:kitchen:decisions:prov> .
+<urn:kitchen:s:8ea77f3b189f7feca0ae24f67125f7742bb32db3> <http://www.w3.org/ns/prov#wasAttributedTo> "Flavia Paganelli" <urn:kitchen:decisions:prov> .
