@@ -33,3 +33,15 @@ export function matchFoods(line, rules) {
   }
   return found;
 }
+
+const PHASE_NAMES = { 1: "Strict", 2: "Month 3", 3: "Reintroduce" };
+
+export function phaseLabel(n) {
+  return PHASE_NAMES[n] || "";
+}
+
+export function phaseTags(phases) {
+  const p = [...(phases || [])].map(Number).filter((n) => PHASE_NAMES[n]).sort((a, b) => a - b);
+  if (p.length === 3) return "All phases";
+  return p.map(phaseLabel).join(", ");
+}
