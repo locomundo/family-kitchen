@@ -1,0 +1,15 @@
+id: kitchen-lok
+title: Upkeep
+outcome: >-
+  Small changes that need no epic of their own are filed and run under this epic, so a story is
+  not held up by planning an epic to hold it.
+intent: >-
+  Every story needs an epic, and planning one for a small change, then closing it with a demo,
+  is out of proportion to the change. This is the project's one standing epic for that work,
+  made by init or update and never closed.
+constraints:
+  - "A story under it keeps its spec, its failing test and its review."
+  - "It is never closed: /close refuses it, and bin/gier check refuses an upkeep= line naming it once it is closed or deferred."
+out_of_scope:
+  - "Work that has a name of its own and a demo: it gets its own epic."
+demo: The upkeep epic is never closed and shows no demo.

@@ -1,0 +1,30 @@
+# Provenance for "rules" in "gier": where each statement came
+# from, when, and who -- RDF 1.1 reification.
+<urn:gier:s:fe54f932bb6461b11cc99920f197c4ab31c31b2b> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> <urn:gier:rules:prov> .
+<urn:gier:s:fe54f932bb6461b11cc99920f197c4ab31c31b2b> <http://www.w3.org/1999/02/22-rdf-syntax-ns#subject> <urn:gier:rule:review-gate> <urn:gier:rules:prov> .
+<urn:gier:s:fe54f932bb6461b11cc99920f197c4ab31c31b2b> <http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate> <urn:gier:says> <urn:gier:rules:prov> .
+<urn:gier:s:fe54f932bb6461b11cc99920f197c4ab31c31b2b> <http://www.w3.org/1999/02/22-rdf-syntax-ns#object> "A story does not close without a passed review." <urn:gier:rules:prov> .
+<urn:gier:s:fe54f932bb6461b11cc99920f197c4ab31c31b2b> <http://www.w3.org/ns/prov#wasDerivedFrom> "docs/INTERNALS.md" <urn:gier:rules:prov> .
+<urn:gier:s:fe54f932bb6461b11cc99920f197c4ab31c31b2b> <http://www.w3.org/ns/prov#generatedAtTime> "2026-09-22T01:51:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> <urn:gier:rules:prov> .
+<urn:gier:s:fe54f932bb6461b11cc99920f197c4ab31c31b2b> <http://www.w3.org/ns/prov#wasAttributedTo> "gier" <urn:gier:rules:prov> .
+<urn:gier:s:b4b0afabb46abb2546b6815317e73f72d19bb91b> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> <urn:gier:rules:prov> .
+<urn:gier:s:b4b0afabb46abb2546b6815317e73f72d19bb91b> <http://www.w3.org/1999/02/22-rdf-syntax-ns#subject> <urn:gier:rule:request-order> <urn:gier:rules:prov> .
+<urn:gier:s:b4b0afabb46abb2546b6815317e73f72d19bb91b> <http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate> <urn:gier:says> <urn:gier:rules:prov> .
+<urn:gier:s:b4b0afabb46abb2546b6815317e73f72d19bb91b> <http://www.w3.org/1999/02/22-rdf-syntax-ns#object> "A request does not open before its log commit." <urn:gier:rules:prov> .
+<urn:gier:s:b4b0afabb46abb2546b6815317e73f72d19bb91b> <http://www.w3.org/ns/prov#wasDerivedFrom> "docs/INTERNALS.md" <urn:gier:rules:prov> .
+<urn:gier:s:b4b0afabb46abb2546b6815317e73f72d19bb91b> <http://www.w3.org/ns/prov#generatedAtTime> "2026-09-22T01:51:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> <urn:gier:rules:prov> .
+<urn:gier:s:b4b0afabb46abb2546b6815317e73f72d19bb91b> <http://www.w3.org/ns/prov#wasAttributedTo> "gier" <urn:gier:rules:prov> .
+<urn:gier:s:abfbe10f02e46f20035681882a4142732503f005> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> <urn:gier:rules:prov> .
+<urn:gier:s:abfbe10f02e46f20035681882a4142732503f005> <http://www.w3.org/1999/02/22-rdf-syntax-ns#subject> <urn:gier:rule:test-gate> <urn:gier:rules:prov> .
+<urn:gier:s:abfbe10f02e46f20035681882a4142732503f005> <http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate> <urn:gier:says> <urn:gier:rules:prov> .
+<urn:gier:s:abfbe10f02e46f20035681882a4142732503f005> <http://www.w3.org/1999/02/22-rdf-syntax-ns#object> "A test carries no gated assertion." <urn:gier:rules:prov> .
+<urn:gier:s:abfbe10f02e46f20035681882a4142732503f005> <http://www.w3.org/ns/prov#wasDerivedFrom> "docs/INTERNALS.md" <urn:gier:rules:prov> .
+<urn:gier:s:abfbe10f02e46f20035681882a4142732503f005> <http://www.w3.org/ns/prov#generatedAtTime> "2026-09-22T01:51:01Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> <urn:gier:rules:prov> .
+<urn:gier:s:abfbe10f02e46f20035681882a4142732503f005> <http://www.w3.org/ns/prov#wasAttributedTo> "gier" <urn:gier:rules:prov> .
+<urn:gier:s:51e4460f350eb621b02cf38d337c659c1c3e12f1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> <urn:gier:rules:prov> .
+<urn:gier:s:51e4460f350eb621b02cf38d337c659c1c3e12f1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#subject> <urn:gier:rule:epic-defer> <urn:gier:rules:prov> .
+<urn:gier:s:51e4460f350eb621b02cf38d337c659c1c3e12f1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate> <urn:gier:says> <urn:gier:rules:prov> .
+<urn:gier:s:51e4460f350eb621b02cf38d337c659c1c3e12f1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#object> "A deferred epic yields no next." <urn:gier:rules:prov> .
+<urn:gier:s:51e4460f350eb621b02cf38d337c659c1c3e12f1> <http://www.w3.org/ns/prov#wasDerivedFrom> "docs/INTERNALS.md" <urn:gier:rules:prov> .
+<urn:gier:s:51e4460f350eb621b02cf38d337c659c1c3e12f1> <http://www.w3.org/ns/prov#generatedAtTime> "2026-09-22T01:51:01Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> <urn:gier:rules:prov> .
+<urn:gier:s:51e4460f350eb621b02cf38d337c659c1c3e12f1> <http://www.w3.org/ns/prov#wasAttributedTo> "gier" <urn:gier:rules:prov> .

@@ -1,0 +1,19 @@
+id:                   # the beads story bead id; not a filename or a free-text label
+epic:                 # parent epic bead id; epics/<id>.yaml must exist
+story:                # one sentence, outcome and value; not a task list
+intent:               # why this exists; not a restatement of the epic's intent
+in_scope:             # what this story actually builds; not the epic's whole outcome
+out_of_scope:         # the field agents most need and specs most often omit
+constraints:          # architecture, security, performance, compliance; not the epic's constraints restated
+acceptance_criteria:  # authored by the human; executable, or plain-English rule with its test named; each criterion starts with its id, C<n>: (C1:, C2:, ...), which stays with it and is never given to another criterion; one that leaves the spec stays as a line, "C<n>: dropped <date> (<reason>)"; the standing done criteria in .claude/agents/gier-reviewer.md apply in addition
+  - "C1: the first check, one line that says what a test sees, not how the code works"
+    # observed by: the test that sees it; earlier: none, or the spec and criterion it agrees with; read: the file the check depends on
+  - "C2: the second check"
+    # observed by: the test that sees it; earlier: none; read: the file the check depends on
+expects:             # optional: a list, one line per consequence the story is expected to have; submit lists each one the review verdict contradicts (the review writes `Held: <the line>` or `Contradicted: <the line>` for each) as a mismatch, and /close prints each beside what happened
+keys:                # optional: a list of the secret or config keys the story adds, renames or removes, each as the app reads it (an ExternalSecret key, a mounted file such as /etc/secrets/<name>, an env var); bin/check-spec refuses it until every key is named in a criterion observed by live: that also says log, so each env's app logs are read for those keys
+expected_diff_size:   # YAGNI budget, e.g. small (<150 lines); a large overrun is a conversation, not a rejection. A story is small when this starts with "small" and it touches at most one repo (repos: names at most one); small means under 150 changed lines. A small story takes at most three checks, one test, and one commit for its knowledge and log; bin/check-spec refuses "small" with two repos
+test_ref:             # path to the test; empty means not ready to dispatch
+docs:                 # optional: none  # <reason>, when a story truly changes no documentation; a documented command's example output is quoted as a transcript ($ command, then its output) and replayed by the suite
+concepts:             # optional, rarely needed: pins or excludes (with a leading -) namespace-qualified
+                       # concept names (ns:concept) for this story's briefs; /story does not ask for it

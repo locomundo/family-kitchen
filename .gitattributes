@@ -1,0 +1,9 @@
+knowledge/**/*.nq merge=union
+rules.md merge=union
+journal.md merge=union
+measurements.md merge=union
+usage.md merge=union
+knowledge-use.md merge=union
+findings.md merge=union
+evals.md merge=union
+memory.md merge=union

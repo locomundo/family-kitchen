@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# check-gated: a launcher; the command runs in gier-go (go/internal/cmd/checkgated).
+exec "$(cd "${0%/*}" && pwd -P)/gier" check-gated "$@"

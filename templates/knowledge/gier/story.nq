@@ -1,0 +1,33 @@
+# The "story" concept in the "gier" namespace, in RDF 1.1 N-Quads: one
+# statement per line -- subject, relation, object, then this concept's own
+# name as a fourth column. urn:gier names the "gier" namespace.
+#
+# How to read a line: <subject> <relation> <object> <urn:gier:story> .
+#
+# Example:
+# <urn:gier:state:story-no-spec> <urn:gier:next-state> <urn:gier:state:spec-no-criteria> <urn:gier:story> .
+# In everyday words: story-no-spec next-state urn:gier:state:spec-no-criteria
+<urn:gier:state:story-no-spec> <urn:gier:next-state> <urn:gier:state:spec-no-criteria> <urn:gier:story> .
+<urn:gier:state:spec-no-criteria> <urn:gier:next-state> <urn:gier:state:spec-no-test> <urn:gier:story> .
+<urn:gier:state:spec-no-test> <urn:gier:next-state> <urn:gier:state:test-not-red> <urn:gier:story> .
+<urn:gier:state:test-not-red> <urn:gier:next-state> <urn:gier:state:red-not-green> <urn:gier:story> .
+<urn:gier:state:red-not-green> <urn:gier:next-state> <urn:gier:state:green-refactor-pending> <urn:gier:story> .
+<urn:gier:state:green-refactor-pending> <urn:gier:next-state> <urn:gier:state:awaiting-review> <urn:gier:story> .
+<urn:gier:state:awaiting-review> <urn:gier:next-state> <urn:gier:state:mr-open> <urn:gier:story> .
+<urn:gier:state:mr-open> <urn:gier:next-state> <urn:gier:state:merged-log-missing> <urn:gier:story> .
+<urn:gier:state:merged-log-missing> <urn:gier:next-state> <urn:gier:state:done> <urn:gier:story> .
+<urn:gier:state:story-no-spec> <urn:gier:is-a> <urn:gier:state> <urn:gier:story> .
+<urn:gier:state:spec-no-criteria> <urn:gier:is-a> <urn:gier:state> <urn:gier:story> .
+<urn:gier:state:spec-no-test> <urn:gier:is-a> <urn:gier:state> <urn:gier:story> .
+<urn:gier:state:test-not-red> <urn:gier:is-a> <urn:gier:state> <urn:gier:story> .
+<urn:gier:state:red-not-green> <urn:gier:is-a> <urn:gier:state> <urn:gier:story> .
+<urn:gier:state:green-refactor-pending> <urn:gier:is-a> <urn:gier:state> <urn:gier:story> .
+<urn:gier:state:awaiting-review> <urn:gier:is-a> <urn:gier:state> <urn:gier:story> .
+<urn:gier:state:mr-open> <urn:gier:is-a> <urn:gier:state> <urn:gier:story> .
+<urn:gier:state:merged-log-missing> <urn:gier:is-a> <urn:gier:state> <urn:gier:story> .
+<urn:gier:state:done> <urn:gier:is-a> <urn:gier:state> <urn:gier:story> .
+<urn:gier:state:awaiting-review> <urn:gier:may-become> <urn:gier:state:red-not-green> <urn:gier:story> .
+<urn:gier:state:mr-open> <urn:gier:may-become> <urn:gier:state:done> <urn:gier:story> .
+<urn:gier:story> <urn:gier:has> <urn:gier:spec> <urn:gier:story> .
+<urn:gier:story> <urn:gier:has> <urn:gier:test> <urn:gier:story> .
+<urn:gier:story> <urn:gier:has> <urn:gier:branch> <urn:gier:story> .

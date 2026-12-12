@@ -1,2 +1,26 @@
 private/
 .DS_Store
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+*.gate.lock*
+.gier/last-test
+.gier/last-test.files
+.gier/test-cache
+.gier/claimed/
+.gier/activity/
+.gier/mr/
+.gier/retro/
+.gier/evidence/
+.beads/interactions.jsonl
+.gier/config.local
+.claude/settings.local.json
+.opencode/opencode.jsonc
+.gier/worktrees/
+.gier/mr
+.gier/claimed
+.gier/activity
+.gier/evidence
