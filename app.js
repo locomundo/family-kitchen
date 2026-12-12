@@ -1,4 +1,5 @@
 import { buildList, parseLine, SECTIONS } from "./shopping.js";
+import { phaseLabel, phaseTags } from "./foods.js";
 
 /* ---------- Setup ---------- */
 const CFG = window.KITCHEN_CONFIG || {};
@@ -333,7 +334,7 @@ function viewRecipes() {
   return `<div class="stack">
     <div class="row" style="flex-wrap:nowrap"><input type="search" id="q" placeholder="Search recipes or ingredients" value="${esc(S.q)}" aria-label="Search"><button class="btn primary" data-act="newrecipe" style="white-space:nowrap">+ New</button></div>
     <div class="chips">${[["all", "All"], ...MEALS].map(([k, l]) => `<button class="chip" data-act="meal" data-meal="${k}" aria-pressed="${S.meal === k}">${l}</button>`).join("")}</div>
-    <div class="chips">${[[0, "Any phase"], [1, "Phase 1"], [2, "Phase 2"], [3, "Phase 3"]].map(([k, l]) => `<button class="chip" data-act="phase" data-phase="${k}" aria-pressed="${S.phase === k}">${l}</button>`).join("")}</div>
+    <div class="chips">${[[0, "Any phase"], ...[1, 2, 3].map((n) => [n, phaseLabel(n)]).map(([k, l]) => `<button class="chip" data-act="phase" data-phase="${k}" aria-pressed="${S.phase === k}">${l}</button>`).join("")}</div>
     <div class="chips"><span class="muted small" style="align-self:center">Sort:</span>${[["az", "A–Z"], ["top", "Best rated"], ["new", "Not tried yet"]].map(([k, l]) => `<button class="chip" data-act="sort" data-sort="${k}" aria-pressed="${S.sort === k}">${l}</button>`).join("")}</div>
     <div id="rlist" class="stack"></div>
   </div>`;
@@ -374,7 +375,7 @@ function rate(id, n) {
   if (!stars) { if (row) del("ratings", row.id); }
   else put("ratings", { id: id + "|" + me(), recipe_id: id, email: me(), stars });
 }
-const phaseTag = (r) => { const p = r.phases || []; return p.length === 3 ? `<span class="tag">All phases</span>` : p.length ? `<span class="tag">Phase ${p.join(", ")}</span>` : ""; };
+const phaseTag = (r) => { const t = phaseTags(r.phases); return t ? `<span class="tag">${esc(t)}</span>` : ""; };
 
 /* ---------- Photos ----------
    A recipe's photo is a path in the private "recipe-photos" bucket (or, in demo mode, a data: URL).
@@ -518,7 +519,7 @@ function editRecipe(id) {
           <label class="field" style="width:7.5rem">Time<input type="text" name="time" value="${esc(r.time)}" placeholder="30 min"></label>
         </div>
         <fieldset class="field" style="border:0;padding:0;margin:0"><legend style="font-weight:600;font-size:.9rem;margin-bottom:4px">Fits phase</legend>
-          <div class="row">${[1, 2, 3].map((p) => `<label class="row" style="gap:4px"><input type="checkbox" name="phase" value="${p}" ${(r.phases || []).includes(p) ? "checked" : ""}> ${p}</label>`).join("")}</div></fieldset>
+          <div class="row">${[1, 2, 3].map((p) => `<label class="row" style="gap:4px"><input type="checkbox" name="phase" value="${p}" ${(r.phases || []).includes(p) ? "checked" : ""}> ${phaseLabel(p)}</label>`).join("")}</div></fieldset>
         <fieldset class="field" style="border:0;padding:0;margin:0"><legend style="font-weight:600;font-size:.9rem;margin-bottom:4px"Vegetarian version</legend>
           <div class="stack" style="gap:4px">
             <label class="row" style="gap:6px"><input type="radio" name="diet" value="veg" ${r.diet === "veg" ? "checked" : ""}> Vegetarian as it is</label>

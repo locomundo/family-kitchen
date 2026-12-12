@@ -3,13 +3,24 @@ epic: kitchen-xiq
 story: "The app shows the three phases by name (Strict, Month 3, Reintroduce) everywhere, so the app and the tracker page cannot disagree on numbers."
 intent: "Phase numbers changed meaning when Ramp-up left the app; names keep it clear."
 in_scope:
-  - "One label function used by the phase filter chips, the recipe tags, and the Fits phase boxes in the form."
+  - "A label function in foods.js, phaseLabel(n), that gives Strict for 1, Month 3 for 2 and Reintroduce for 3, plus phaseTags(phases), the text of a recipe's phase tag."
+  - "app.js uses them in the phase filter chips ('Any phase', then the three names), the recipe tag on cards and the recipe page (names joined with a comma; 'All phases' stays for all three) and the Fits phase boxes in the form (a name beside each box)."
+  - "app.js imports foods.js, so sw.js adds foods.js to the files it keeps for offline use and raises its cache name."
+  - "Documentation: README.md in this repo, the foods.js row of the file table names phaseLabel and phaseTags."
 out_of_scope:
-  - "Moving the stored phases of existing recipes (a separate story)."
+  - "Moving the stored phases of existing recipes (a separate story: Move existing recipes to the new phases)."
+  - "Inherited from the epic: counting how often a limit food is eaten, and the Candida Reset tracker page."
+  - "Any use of matchFoods in the app (the story Avoid and limit tags on a recipe)."
 constraints:
+  - "Inherited from the epic: names are shown, never a bare number; tests run with Node's built-in test runner through ./test, with no new dependencies."
   - "The database keeps storing phases as numbers 1, 2, 3; only what is shown changes."
+  - "The label functions use no browser objects, so the Node test can import foods.js."
 acceptance_criteria:
-  - "C1: the phase filter and the recipe tags read Strict, Month 3 and Reintroduce, and never a bare number, when a recipe with phases [1, 2] is rendered"
-    # observed by: a unit test of the label function; earlier: none
+  - "C1: the phase filter and the recipe tags read Strict, Month 3 and Reintroduce, and never a bare number, when a recipe with phases [1, 2] is rendered; the tag reads Strict, Month 3, and a recipe with all three phases still reads All phases"
+    # observed by: the story's own Node test, calling phaseLabel and phaseTags from foods.js; earlier: none; read: app.js lines 336 and 377 (Phase 1 chips, Phase 1, 2 tag)
+  - "C2: app.js writes no bare phase number where a person sees it: no Phase 1, Phase 2 or Phase 3 text, and the Fits phase boxes show the names"
+    # observed by: the story's own Node test, reading app.js; earlier: kitchen-xiq.6 C1 agrees; read: app.js lines 336, 377 and 521
+  - "C3: sw.js keeps foods.js for offline use and its cache name is no longer kitchen-v4"
+    # observed by: the story's own Node test, reading sw.js; earlier: none; read: sw.js SHELL list and CACHE name
 expected_diff_size: small (<150 lines)
-test_ref:
+test_ref: tests/kitchen-xiq.2.test.mjs
