@@ -3,13 +3,24 @@ epic: kitchen-xiq
 story: "A pure function tells, for one ingredient line, which phases a food is avoided or limited in, so every other part of the app can warn from the same rules."
 intent: "Every later check (tags, form suggestions, the seed review list) needs one shared, testable matcher."
 in_scope:
-  - "A plain JavaScript module (like shopping.js) exporting matchFoods(line, rules), loadable in the browser and in Node, plus ./test wired to run node --test."
+  - "A new plain JavaScript module foods.js (an ES module like shopping.js, imported by app.js in the browser and by tests in Node) exporting matchFoods(line, rules)."
+  - "matchFoods returns one finding per food it matches in the line: the food's name and, for each phase (1 Strict, 2 Month 3, 3 Reintroduce), avoid, limit with the rule's limit text, or nothing. A line that matches no food returns an empty list."
+  - "A rule is { food, words, unless, phases }: words are what to look for in the line, unless are phrases that cancel a match (black pepper for pepper), phases maps 1, 2 and 3 to avoid, ok, or { limit: '<text>' }."
+  - "./test runs the JavaScript tests: runner=node --test tests/*.test.mjs in .gier/config, replacing runner=none."
+  - "Documentation in README.md (this repo): foods.js in the file table, and a Day-to-day line on running ./test."
 out_of_scope:
-  - "Showing anything in the app; loading rules from Supabase."
+  - "Inherited from the epic: counting how often a limit food is eaten; the tracker page."
+  - "Showing anything in the app; loading rules from Supabase; the real food list."
 constraints:
-  - "Word matching handles plurals and grey areas: black pepper (spice) is allowed, bell or red pepper is not; an exception list per food covers this."
+  - "Inherited from the epic: named phases, the food list only in private/ and Supabase, tests with a short made-up list, no new dependencies."
+  - "Matching ignores case and amounts, and finds a word in its plural (tomato, tomatoes; berry, berries) without listing both."
+  - "A word matches whole words only: pea does not match peanut or chickpea."
 acceptance_criteria:
   - "C1: matchFoods('2 ripe tomatoes', rules) returns avoid for Strict and Month 3 and nothing for Reintroduce, when the made-up rules mark tomato as avoid until Reintroduce"
-    # observed by: a node --test unit test with a made-up rules list; earlier: none
+    # observed by: the story's own node --test unit test with a made-up rules list; earlier: kitchen-xiq.5 C1 agrees; read: specs/kitchen-xiq.1.yaml
+  - "C2: matchFoods('1 tsp black pepper', rules) returns no finding and matchFoods('1 tin chickpeas', rules) does not match pea, when the made-up rules have pepper (unless black pepper) and pea"
+    # observed by: the story's own node --test unit test with a made-up rules list; earlier: none; read: specs/kitchen-xiq.1.yaml matching constraints, the book's Foods to Eat and Foods to Avoid lists (pepper allowed as a condiment, peas avoided)
+  - "C3: matchFoods('2 sweet potatoes', rules) returns limit with the text 3 times a week for Strict and Month 3, when the made-up rules mark sweet potato as a limit food"
+    # observed by: the story's own node --test unit test with a made-up rules list; earlier: kitchen-xiq.5 C1 agrees; read: specs/kitchen-xiq.1.yaml, the book's limit on sweet potatoes, yams and winter squash
 expected_diff_size: small (<150 lines)
 test_ref:
