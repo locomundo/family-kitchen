@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# install: a launcher; the wiring runs in gier-go (go/internal/hookinstall).
+exec "$(cd "${0%/*}/.." && pwd -P)/bin/gier" install-hooks

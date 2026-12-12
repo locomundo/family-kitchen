@@ -1,0 +1,23 @@
+# Provenance for "review" in "gier": where each statement came
+# from, when, and who -- RDF 1.1 reification.
+<urn:gier:s:d69cea1b77c0ed4d7bd746bd1c9553775e140866> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> <urn:gier:review:prov> .
+<urn:gier:s:d69cea1b77c0ed4d7bd746bd1c9553775e140866> <http://www.w3.org/1999/02/22-rdf-syntax-ns#subject> <urn:gier:review-verdict:pass> <urn:gier:review:prov> .
+<urn:gier:s:d69cea1b77c0ed4d7bd746bd1c9553775e140866> <http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate> <urn:gier:is-a> <urn:gier:review:prov> .
+<urn:gier:s:d69cea1b77c0ed4d7bd746bd1c9553775e140866> <http://www.w3.org/1999/02/22-rdf-syntax-ns#object> <urn:gier:review-verdict> <urn:gier:review:prov> .
+<urn:gier:s:d69cea1b77c0ed4d7bd746bd1c9553775e140866> <http://www.w3.org/ns/prov#wasDerivedFrom> "docs/INTERNALS.md" <urn:gier:review:prov> .
+<urn:gier:s:d69cea1b77c0ed4d7bd746bd1c9553775e140866> <http://www.w3.org/ns/prov#generatedAtTime> "2026-09-22T01:51:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> <urn:gier:review:prov> .
+<urn:gier:s:d69cea1b77c0ed4d7bd746bd1c9553775e140866> <http://www.w3.org/ns/prov#wasAttributedTo> "gier" <urn:gier:review:prov> .
+<urn:gier:s:4f06d0923d22255bab1ab84e07b1a73577e9d601> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> <urn:gier:review:prov> .
+<urn:gier:s:4f06d0923d22255bab1ab84e07b1a73577e9d601> <http://www.w3.org/1999/02/22-rdf-syntax-ns#subject> <urn:gier:review-verdict:needs-work> <urn:gier:review:prov> .
+<urn:gier:s:4f06d0923d22255bab1ab84e07b1a73577e9d601> <http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate> <urn:gier:is-a> <urn:gier:review:prov> .
+<urn:gier:s:4f06d0923d22255bab1ab84e07b1a73577e9d601> <http://www.w3.org/1999/02/22-rdf-syntax-ns#object> <urn:gier:review-verdict> <urn:gier:review:prov> .
+<urn:gier:s:4f06d0923d22255bab1ab84e07b1a73577e9d601> <http://www.w3.org/ns/prov#wasDerivedFrom> "docs/INTERNALS.md" <urn:gier:review:prov> .
+<urn:gier:s:4f06d0923d22255bab1ab84e07b1a73577e9d601> <http://www.w3.org/ns/prov#generatedAtTime> "2026-09-22T01:51:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> <urn:gier:review:prov> .
+<urn:gier:s:4f06d0923d22255bab1ab84e07b1a73577e9d601> <http://www.w3.org/ns/prov#wasAttributedTo> "gier" <urn:gier:review:prov> .
+<urn:gier:s:1bf4bb482c9e980ecf13ed12308c96800f03643e> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> <urn:gier:review:prov> .
+<urn:gier:s:1bf4bb482c9e980ecf13ed12308c96800f03643e> <http://www.w3.org/1999/02/22-rdf-syntax-ns#subject> <urn:gier:review-verdict:fail> <urn:gier:review:prov> .
+<urn:gier:s:1bf4bb482c9e980ecf13ed12308c96800f03643e> <http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate> <urn:gier:is-a> <urn:gier:review:prov> .
+<urn:gier:s:1bf4bb482c9e980ecf13ed12308c96800f03643e> <http://www.w3.org/1999/02/22-rdf-syntax-ns#object> <urn:gier:review-verdict> <urn:gier:review:prov> .
+<urn:gier:s:1bf4bb482c9e980ecf13ed12308c96800f03643e> <http://www.w3.org/ns/prov#wasDerivedFrom> "docs/INTERNALS.md" <urn:gier:review:prov> .
+<urn:gier:s:1bf4bb482c9e980ecf13ed12308c96800f03643e> <http://www.w3.org/ns/prov#generatedAtTime> "2026-09-22T01:51:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> <urn:gier:review:prov> .
+<urn:gier:s:1bf4bb482c9e980ecf13ed12308c96800f03643e> <http://www.w3.org/ns/prov#wasAttributedTo> "gier" <urn:gier:review:prov> .

@@ -1,0 +1,195 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+# gier's ontology, in RDFS: the classes of the method and of a project's
+# memory, and every relation the notes use with what it joins (rdfs:domain,
+# rdfs:range). Provenance stays PROV-O, everyday words stay SKOS. One
+# statement per line, so the shell and python3 read it without an RDF
+# library. The vocabulary is closed: know check refuses a statement whose
+# relation no ontology declares. A project declares its own relation names
+# as rdfs:subPropertyOf gier's in knowledge/<ns>/ontology.ttl.
+#
+# classes
+<urn:gier:story> a rdfs:Class .
+<urn:gier:epic> a rdfs:Class .
+<urn:gier:spec> a rdfs:Class .
+<urn:gier:test> a rdfs:Class .
+<urn:gier:review> a rdfs:Class .
+<urn:gier:state> a rdfs:Class .
+<urn:gier:epic-state> a rdfs:Class .
+<urn:gier:review-verdict> a rdfs:Class .
+<urn:gier:rule> a rdfs:Class .
+<urn:gier:note> a rdfs:Class .
+<urn:gier:lesson> a rdfs:Class .
+<urn:gier:decision> a rdfs:Class .
+<urn:gier:file> a rdfs:Class .
+<urn:gier:command> a rdfs:Class .
+<urn:gier:note> rdfs:subClassOf prov:Entity .
+<urn:gier:lesson> rdfs:subClassOf <urn:gier:note> .
+<urn:gier:decision> rdfs:subClassOf <urn:gier:note> .
+<urn:gier:rule> rdfs:subClassOf <urn:gier:decision> .
+
+# relations, with what each joins
+<urn:gier:next-state> a rdf:Property .
+<urn:gier:next-state> rdfs:domain <urn:gier:state> .
+<urn:gier:next-state> rdfs:range <urn:gier:state> .
+<urn:gier:may-become> a rdf:Property .
+<urn:gier:may-become> rdfs:domain <urn:gier:state> .
+<urn:gier:may-become> rdfs:range <urn:gier:state> .
+<urn:gier:is-a> a rdf:Property .
+<urn:gier:is-a> rdfs:domain rdfs:Resource .
+<urn:gier:is-a> rdfs:range rdfs:Class .
+<urn:gier:has> a rdf:Property .
+<urn:gier:has> rdfs:domain rdfs:Resource .
+<urn:gier:has> rdfs:range rdfs:Resource .
+<urn:gier:says> a rdf:Property .
+<urn:gier:says> rdfs:domain rdfs:Resource .
+<urn:gier:says> rdfs:range rdfs:Literal .
+<urn:gier:because> a rdf:Property .
+<urn:gier:because> rdfs:domain rdfs:Resource .
+<urn:gier:because> rdfs:range rdfs:Literal .
+<urn:gier:decided-on> a rdf:Property .
+<urn:gier:decided-on> rdfs:domain <urn:gier:decision> .
+<urn:gier:decided-on> rdfs:range rdfs:Literal .
+<urn:gier:decided-by> a rdf:Property .
+<urn:gier:decided-by> rdfs:domain <urn:gier:decision> .
+<urn:gier:decided-by> rdfs:range rdfs:Literal .
+<urn:gier:about> a rdf:Property .
+<urn:gier:about> rdfs:domain <urn:gier:note> .
+<urn:gier:about> rdfs:range rdfs:Resource .
+<urn:gier:scope> a rdf:Property .
+<urn:gier:scope> rdfs:domain <urn:gier:lesson> .
+<urn:gier:scope> rdfs:range rdfs:Resource .
+
+# Everyday words for every name used in gier's own shipped concepts
+# (story.nq, epic.nq, review.nq, rules.nq): the relations, the
+# things, and every state, in the words of CLAUDE.md's talking
+# table -- an altLabel is given only where a real method word already
+# names the same thing elsewhere in the docs.
+
+# relations
+<urn:gier:next-state> skos:prefLabel "is followed by" .
+<urn:gier:is-a> skos:prefLabel "is a" .
+<urn:gier:may-become> skos:prefLabel "may become" .
+<urn:gier:has> skos:prefLabel "has" .
+<urn:gier:says> skos:prefLabel "says" .
+
+# things
+<urn:gier:rule> skos:prefLabel "a rule" .
+<urn:gier:note> skos:prefLabel "a note" .
+<urn:gier:lesson> skos:prefLabel "a lesson" .
+<urn:gier:decision> skos:prefLabel "a decision" .
+<urn:gier:file> skos:prefLabel "a file" .
+<urn:gier:command> skos:prefLabel "a command" .
+<urn:gier:decided-on> skos:prefLabel "decided on" .
+<urn:gier:because> skos:prefLabel "because" .
+<urn:gier:decided-by> skos:prefLabel "decided by" .
+<urn:gier:about> skos:prefLabel "is about" .
+<urn:gier:scope> skos:prefLabel "is scoped to" .
+<urn:gier:state> skos:prefLabel "a stage in a story's life" .
+<urn:gier:epic-state> skos:prefLabel "a stage in an epic's life" .
+<urn:gier:review-verdict> skos:prefLabel "what a review decides" .
+<urn:gier:story> skos:prefLabel "a story" .
+<urn:gier:epic> skos:prefLabel "an epic" .
+<urn:gier:spec> skos:prefLabel "a spec" .
+<urn:gier:test> skos:prefLabel "a test" .
+<urn:gier:branch> skos:prefLabel "a branch" .
+<urn:gier:review> skos:prefLabel "a review" .
+
+# rules
+<urn:gier:rule:review-gate> skos:prefLabel "a story does not close without a passed review" .
+<urn:gier:rule:request-order> skos:prefLabel "a request does not open before its log commit" .
+<urn:gier:rule:test-gate> skos:prefLabel "a test carries no gated assertion" .
+<urn:gier:rule:epic-defer> skos:prefLabel "a deferred epic yields no next" .
+
+# story states, in order
+<urn:gier:state:story-no-spec> skos:prefLabel "there's no spec yet" .
+<urn:gier:state:spec-no-criteria> skos:prefLabel "the spec has no acceptance criteria yet" .
+<urn:gier:state:spec-no-test> skos:prefLabel "the spec has no test yet" .
+<urn:gier:state:test-not-red> skos:prefLabel "the test hasn't been shown to fail yet" .
+<urn:gier:state:red-not-green> skos:prefLabel "the test fails, the fix isn't in yet" .
+<urn:gier:state:red-not-green> skos:altLabel "the red bar" .
+<urn:gier:state:green-refactor-pending> skos:prefLabel "it's green, but the cleanup commit is still owed" .
+<urn:gier:state:awaiting-review> skos:prefLabel "done, and waiting for an independent check" .
+<urn:gier:state:mr-open> skos:prefLabel "waiting for the merge request to be merged" .
+<urn:gier:state:merged-log-missing> skos:prefLabel "merged, but its row in the measurements isn't written yet" .
+<urn:gier:state:done> skos:prefLabel "finished" .
+
+# epic states
+<urn:gier:epic-state:epic-no-stories> skos:prefLabel "the epic has no stories yet" .
+<urn:gier:epic-state:active> skos:prefLabel "the epic is under way" .
+<urn:gier:epic-state:deferred> skos:prefLabel "the epic is set aside for later" .
+<urn:gier:epic-state:done> skos:prefLabel "every story in the epic is finished" .
+<urn:gier:epic-state:epic-file-missing> skos:prefLabel "a story names an epic that has no file" .
+
+# review verdicts
+<urn:gier:review-verdict:pass> skos:prefLabel "the story is done, it passed review" .
+<urn:gier:review-verdict:pass> skos:altLabel "PASS" .
+<urn:gier:review-verdict:needs-work> skos:prefLabel "the review found gaps" .
+<urn:gier:review-verdict:needs-work> skos:altLabel "NEEDS-WORK" .
+<urn:gier:review-verdict:fail> skos:prefLabel "the review rejected it" .
+<urn:gier:review-verdict:fail> skos:altLabel "FAIL" .
+
+# What each term serves. Every class and relation above carries a one-line
+# definition (skos:definition) and names the competency question or questions
+# of evals/competency-questions.yaml it serves (urn:gier:serves "q5"; several
+# ids in one text are separated by spaces). know check refuses a term that
+# names none, and a question that is not in that file. A new term is added
+# here in the story that first needs it, naming its question; the questions
+# are the human's, so a term no question wants is not added.
+#
+# classes
+<urn:gier:story> skos:definition "A unit of work with one spec, one test and one review; the thing earlier specs, tests and reviews are found by." .
+<urn:gier:story> <urn:gier:serves> "q1 q8" .
+<urn:gier:spec> skos:definition "What a story is to achieve, its acceptance criteria and its limits." .
+<urn:gier:spec> <urn:gier:serves> "q1" .
+<urn:gier:test> skos:definition "The executable check that asserts a spec's rule." .
+<urn:gier:test> <urn:gier:serves> "q1 q3 q4" .
+<urn:gier:review> skos:definition "An independent verdict on a finished story, against its checks." .
+<urn:gier:review> <urn:gier:serves> "q8" .
+<urn:gier:review-verdict> skos:definition "What a review decides: pass, needs-work or fail." .
+<urn:gier:review-verdict> <urn:gier:serves> "q8" .
+<urn:gier:rule> skos:definition "A rule, stated in one line: one the method keeps, so a change can see which ones it must hold, or one the human gave for how sessions work, shown at every session start." .
+<urn:gier:rule> <urn:gier:serves> "q6" .
+<urn:gier:note> skos:definition "One statement of a project's memory, with its provenance." .
+<urn:gier:note> <urn:gier:serves> "q2 q5" .
+<urn:gier:lesson> skos:definition "A note that names a trap, in one line, for any story to heed." .
+<urn:gier:lesson> <urn:gier:serves> "q3 q4 q5 q7" .
+<urn:gier:decision> skos:definition "A note that records what was decided, why and by whom." .
+<urn:gier:decision> <urn:gier:serves> "q2 q10" .
+<urn:gier:file> skos:definition "A file of the project that a note is about." .
+<urn:gier:file> <urn:gier:serves> "q5" .
+<urn:gier:command> skos:definition "A gier command that a note is about." .
+<urn:gier:command> <urn:gier:serves> "q5" .
+
+# relations
+<urn:gier:says> skos:definition "What a note states, as text." .
+<urn:gier:says> <urn:gier:serves> "q2 q3 q5" .
+<urn:gier:because> skos:definition "Why a note holds, as text." .
+<urn:gier:because> <urn:gier:serves> "q2" .
+<urn:gier:decided-on> skos:definition "The date a decision was made." .
+<urn:gier:decided-on> <urn:gier:serves> "q2" .
+<urn:gier:decided-by> skos:definition "Whether the human or a session made a decision." .
+<urn:gier:decided-by> <urn:gier:serves> "q2 q10" .
+<urn:gier:about> skos:definition "The file or command a note is about, so it is found by the files a story touches." .
+<urn:gier:about> <urn:gier:serves> "q5" .
+<urn:gier:scope> skos:definition "Whether a lesson is general, for any project, or for this project only." .
+<urn:gier:scope> <urn:gier:serves> "q13" .
+
+# the lifecycle: where a story or an epic stands and what comes next
+<urn:gier:story> <urn:gier:serves> "q14" .
+<urn:gier:epic> skos:definition "A group of stories planned together, whose own stage is derived from theirs." .
+<urn:gier:epic> <urn:gier:serves> "q14" .
+<urn:gier:state> skos:definition "A stage in a story's life, from no spec to finished." .
+<urn:gier:state> <urn:gier:serves> "q14" .
+<urn:gier:epic-state> skos:definition "A stage in an epic's life, from no stories to done." .
+<urn:gier:epic-state> <urn:gier:serves> "q14" .
+<urn:gier:next-state> skos:definition "The stage that follows a story's current one, and so the next artefact to produce." .
+<urn:gier:next-state> <urn:gier:serves> "q14" .
+<urn:gier:may-become> skos:definition "A stage a story may move to besides the one that normally follows." .
+<urn:gier:may-become> <urn:gier:serves> "q14" .
+<urn:gier:is-a> skos:definition "Types a state or a verdict, so a stage is known as a story stage or an epic stage." .
+<urn:gier:is-a> <urn:gier:serves> "q14" .
+<urn:gier:has> skos:definition "What a story or an epic holds: an epic has stories." .
+<urn:gier:has> <urn:gier:serves> "q14" .

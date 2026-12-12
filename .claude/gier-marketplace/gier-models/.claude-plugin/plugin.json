@@ -1,0 +1,5 @@
+{
+  "name": "gier-models",
+  "version": "1.0.0",
+  "description": "Runs gier's developer and review roles on the models in .gier/config.local"
+}

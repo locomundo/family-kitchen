@@ -1,0 +1,7 @@
+id:            # the beads epic bead id; must match the epics/<id>.yaml filename
+title:         # a short name of a few words for the roadmap table; equals the epic bead's title (one title for bd create and this line); write it in double quotes
+outcome:       # one line, what can be demonstrated when this is done; not a feature list
+intent:        # why this epic exists; inherited by every story, not restated per spec
+constraints:   # apply to all stories in the epic; not a story-specific constraint
+out_of_scope:  # inherited by every story; the reason story specs stay short
+demo:          # how the slice gets shown; not a test plan or a list of tasks

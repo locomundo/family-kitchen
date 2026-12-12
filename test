@@ -1,0 +1,1588 @@
+#!/usr/bin/env bash
+# The stock gier test runner. Kept byte-identical to the managed copy so
+# `gier update` can overwrite it. See docs/INTERNALS.md, "Setup after
+# cloning", for the runner's design (lock, tree hash, project-runner
+# wiring).
+#
+# tree_hash below must stay identical to TreeHash in go/internal/cmd/lasttest --
+# this runner ships standalone and cannot depend on bin/gier being
+# present to run at all.
+set -euo pipefail
+
+# claude-guard: begin
+# One text held twice (gier-wkh.126): tests/lib.sh and ./test (which ships standalone
+# and cannot source lib.sh) carry it byte-identical between these markers, and a Go
+# test fails when the copies drift; tools/installed-suite.sh uses lib.sh's.
+#
+# gier_isolate <folder>: HOME and CLAUDE_CONFIG_DIR go inside <folder>, a stand-in claude
+# that does nothing comes first on PATH, and GIER_ISOLATED names <folder> so a nested
+# harness knows the run is isolated. Go keeps its caches: pinned from `go env` first.
+gier_isolate() {
+  local f="$1" n v
+  if command -v go >/dev/null 2>&1; then
+    local lines
+    lines="$(go env GOENV GOCACHE GOMODCACHE GOPATH 2>/dev/null || true)"
+    for n in GOENV GOCACHE GOMODCACHE GOPATH; do
+      IFS= read -r v || break
+      if [ -n "$v" ] && [ -z "${!n:-}" ]; then export "$n=$v"; fi
+    done <<<"$lines"
+  fi
+  mkdir -p "$f/home" "$f/claude" "$f/claude-standin"
+  printf '#!/bin/sh\nexit 0\n' >"$f/claude-standin/claude"
+  chmod +x "$f/claude-standin/claude"
+  # the one global git setting the pipeline's jobs give the tests (init.defaultBranch), in place of the operator's
+  printf '[init]\n\tdefaultBranch = main\n' >"$f/home/.gitconfig"
+  export HOME="$f/home" CLAUDE_CONFIG_DIR="$f/claude" GIER_ISOLATED="$f" PATH="$f/claude-standin:$PATH"
+}
+# claude_guard <harness> (gier-tk1): refuses with one line starting with the harness's name,
+# naming the folder, and exit 2 when CLAUDE_CONFIG_DIR is set at start and names $HOME/.claude
+# (the physical paths compared too); with it unset the run isolates HOME and the Claude config.
+claude_guard() {
+  [ -n "${CLAUDE_CONFIG_DIR:-}" ] || return 0
+  local given="${CLAUDE_CONFIG_DIR%/}" real="${HOME%/}/.claude"
+  if [ "$given" = "$real" ] || { [ -d "$given" ] && [ -d "$real" ] \
+    && [ "$(cd -P "$given" && pwd -P)" = "$(cd -P "$real" && pwd -P)" ]; }; then
+    echo "$1: refusing to start: CLAUDE_CONFIG_DIR=$CLAUDE_CONFIG_DIR is the real Claude config folder ($real); unset it, the run happens in a throwaway one" >&2
+    exit 2
+  fi
+}
+claude_sum() { # <path>: the file's sha256, or "absent"
+  local out
+  if [ -e "$1" ]; then out="$(shasum -a 256 "$1")"; echo "${out%% *}"; else echo absent; fi
+}
+claude_plugin_files=""
+claude_sums_before=""
+claude_sums() { # the sums of claude_plugin_files, each followed by a space
+  local f
+  for f in $claude_plugin_files; do printf '%s ' "$(claude_sum "$f")"; done
+}
+# claude_record: records the sha256 of the real plugin files now, while HOME is still the real one.
+claude_record() {
+  claude_plugin_files="${HOME%/}/.claude/plugins/installed_plugins.json ${HOME%/}/.claude/plugins/known_marketplaces.json"
+  claude_sums_before="$(claude_sums)"
+}
+# claude_check <harness>: prints nothing and returns 0 when neither plugin file changed since
+# claude_record; else one line per changed file, starting with the harness's name, and returns 1.
+claude_check() {
+  local h="$1" f now
+  [ "$(claude_sums)" != "$claude_sums_before" ] || return 0
+  set -- $claude_sums_before
+  for f in $claude_plugin_files; do
+    now="$(claude_sum "$f")"
+    [ "$now" = "$1" ] || echo "$h: the run changed $f (sha256 $1 before, $now after)" >&2
+    shift
+  done
+  return 1
+}
+# claude-guard: end
+
+# The guard runs before anything else: it refuses (exit 2) when CLAUDE_CONFIG_DIR is set in the
+# starting environment and names the real Claude config folder. The recording takes a checksum
+# of the real plugin files now, while HOME is still the real one; cleanup compares it at exit.
+claude_guard test
+claude_record
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$repo_root"
+
+# A checkout with a go/ module builds go/bin/gier-go before it renders and before
+# the tests run, so bin/gier answers render and know show through Go. One line
+# says the commands ported to Go need go/bin/gier-go only when, after the build attempt, there is no
+# executable go/bin/gier-go: a job with no go on PATH that was handed the binary (the pipeline's
+# suite jobs) says nothing. A failed build leaves no binary for them (bin/gier refuses a stale one).
+if [ -f go/go.mod ]; then
+  go_note=""
+  if command -v go >/dev/null 2>&1; then
+    # Built into a temporary file beside the binary and renamed over it, as
+    # tools/gier-go-fresh.sh does, so go/bin/gier-go is never missing once it
+    # existed: go renames its output over the target, but where it cannot (the
+    # work folder on another device, a setgid folder) it removes the target and
+    # copies, and a run starting then (another ./test copying the binary into
+    # its snapshot, a script's update looking for it) found none.
+    go_new="bin/.gier-go.new.$$"
+    (cd go && mkdir -p bin && go build -o "$go_new" ./cmd/gier && mv -f "$go_new" bin/gier-go) || {
+      rm -f "go/$go_new"
+      go_note="go build failed in go/"
+    }
+  else
+    go_note="go is not on PATH"
+  fi
+  if [ -x go/bin/gier-go ]; then
+    [ -z "$go_note" ] || echo "test: $go_note; go/bin/gier-go is left as it is" >&2
+  elif [ -n "$go_note" ]; then
+    echo "test: $go_note; the commands ported to Go need go/bin/gier-go" >&2
+  fi
+fi
+
+# A checkout with a source/ folder renders the host tree (.claude/, ignored by
+# git) before anything runs, so the tests that read it find it. An installed
+# project has no source/ and keeps the tree its install rendered.
+if [ -d source ] && [ -x bin/gier ]; then
+  bin/gier render claude
+fi
+
+# --full: ignore .gier/test-cache, run every declared repo, and refresh
+# the cache from what passed.
+# --pipeline (passed by templates/ci/run-tests.sh only): a declared repo absent
+# from the checkout is left out with one SKIP line instead of failing, and so is
+# a test that reads one through declared_repo (tests/lib-infra.sh).
+# --story <id> (gier-wkh.158): the story's selected run. It runs
+# `bin/gier story-tests <id>` and joins its files to any named beside it; a
+# failed or empty list is refused (exit 2) instead of turning into a full run.
+full_run=0
+pipeline_run=0
+story_id=""
+selected_args=()
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --full) full_run=1 ;;
+    --pipeline) pipeline_run=1 ;;
+    --story)
+      if [ -n "$story_id" ]; then
+        echo "test: --story is given twice; one story id per run" >&2
+        exit 2
+      fi
+      if [ "$#" -lt 2 ] || [ -z "$2" ] || [ "${2#-}" != "$2" ]; then
+        echo "test: --story needs a story id after it" >&2
+        exit 2
+      fi
+      story_id="$2"
+      shift
+      ;;
+    *) selected_args+=("$1") ;;
+  esac
+  shift
+done
+if [ -n "$story_id" ]; then
+  if [ ! -x bin/gier ]; then
+    echo "test: --story $story_id: bin/gier is missing or not executable" >&2
+    exit 2
+  fi
+  story_err="$(mktemp)"
+  story_rc=0
+  story_out="$(bin/gier story-tests "$story_id" 2>"$story_err")" || story_rc=$?
+  story_msg="$(tail -n 1 "$story_err")"
+  rm -f "$story_err"
+  if [ "$story_rc" -ne 0 ]; then
+    echo "test: --story $story_id: bin/gier story-tests failed: ${story_msg:-exit status $story_rc}" >&2
+    exit 2
+  fi
+  story_count=0
+  while IFS= read -r story_file; do
+    [ -n "$story_file" ] || continue
+    selected_args+=("$story_file")
+    story_count=$((story_count + 1))
+  done <<<"$story_out"
+  if [ "$story_count" -eq 0 ]; then
+    echo "test: --story $story_id: bin/gier story-tests selected no test" >&2
+    exit 2
+  fi
+fi
+
+gier_dir="$repo_root/.gier"
+mkdir -p "$gier_dir"
+lock_file="$gier_dir/last-test.lock"
+tmp_out="$gier_dir/last-test.tmp"
+files_tmp="$gier_dir/last-test.files.tmp"
+files_out="$gier_dir/last-test.files"
+final_out="$gier_dir/last-test"
+
+list_file_early="$(mktemp)"
+for t in tests/*.sh; do
+  [ -e "$t" ] || continue
+  [ -x "$t" ] || continue
+  case "$t" in tests/live_*) continue ;; esac   # live checks run only through bin/gier live
+  echo "$t"
+done | sort >"$list_file_early"
+
+# A coordination repo declares repos and has no tests of its own: every
+# tests/*.sh is a copy an install put there (listed in .gier/manifest). The
+# decision is made here, from the project's whole tests/ list, before a
+# GIER_SHARD slice or named files narrow it: a slice holding only copies must
+# not empty itself. A project with no repo= lines never counts.
+coord_copies=0
+if [ -f "$repo_root/.gier/config" ] && [ -f "$gier_dir/manifest" ] && grep -qE '^repo=' "$repo_root/.gier/config"; then
+  coord_copies=1
+  manifest_paths="$(sed 's/^[0-9a-f]*  //' "$gier_dir/manifest")"
+  while IFS= read -r t; do
+    [ -n "$t" ] || continue
+    grep -qxF "$t" <<<"$manifest_paths" || coord_copies=0
+  done <"$list_file_early"
+fi
+
+# The project's runner= line (absent or `none`: no runner). Its glob words
+# (any word holding *, ? or [) name the files a selected run can hand it.
+runner_cmd=""
+if [ -f "$repo_root/.gier/config" ]; then
+  runner_cmd="$(sed -n 's/^runner=//p' "$repo_root/.gier/config" | tail -n1)"
+fi
+[ "$runner_cmd" != "none" ] || runner_cmd=""
+runner_globs=()
+if [ -n "$runner_cmd" ]; then
+  set -f
+  for rw in $runner_cmd; do
+    case "$rw" in
+      *[*?[]*) runner_globs+=("$rw") ;;
+    esac
+  done
+  set +f
+fi
+# runner_glob_of <file>: prints the first glob word of runner= the file matches.
+runner_glob_of() {
+  local g
+  for g in "${runner_globs[@]:-}"; do
+    [ -n "$g" ] || continue
+    # shellcheck disable=SC2254 # the glob word is the pattern on purpose
+    case "$1" in
+      $g) printf '%s' "$g"; return 0 ;;
+    esac
+  done
+  return 1
+}
+# runner_cmd_for <file>...: prints runner= with each glob word replaced by the
+# given files that match it; a glob word none of them matches is dropped with
+# its separating space, so no empty slot is left.
+runner_cmd_for() {
+  local cmd="$runner_cmd" g f gm repl
+  for g in "${runner_globs[@]}"; do
+    repl=""
+    for f in "$@"; do
+      gm="$(runner_glob_of "$f")"
+      [ "$gm" = "$g" ] || continue
+      case " $repl " in *" $(printf '%q' "$f") "*) continue ;; esac
+      repl="${repl}${repl:+ }$(printf '%q' "$f")"
+    done
+    if [ -n "$repl" ]; then
+      cmd="${cmd/"$g"/$repl}"
+    elif [ "$cmd" != "${cmd/" $g"/}" ]; then
+      cmd="${cmd/" $g"/}"
+    else
+      cmd="${cmd/"$g"/}"
+      cmd="${cmd# }"
+    fi
+  done
+  printf '%s' "$cmd"
+}
+
+# Test files named as arguments select the run: each must be one the full run
+# would select (it is in the list above, or matches a glob word of runner=),
+# else one line, exit 2, before the lock is taken or any test runs. --full
+# beside files only refreshes the declared repos' cache as it always did; the
+# files still select. full_total is the full run's count (the runner counts as
+# one), for the "selected: N of T" line. A selected run runs runner= only when
+# it names a runner file, with each glob word replaced by the named files of
+# that glob.
+full_total="$(grep -c . "$list_file_early" || true)"
+[ -z "$runner_cmd" ] || full_total=$((full_total + 1))
+selected_run=0
+shard_applied=0
+# 1 until the list before a shard slice holds a test: an empty slice of a list
+# that held tests is a shard with nothing to run and passes; a project with no
+# tests at all still fails below.
+shard_before_empty=1
+runner_files=()
+runner_selected_cmd=""
+if [ "${#selected_args[@]}" -gt 0 ]; then
+  selected_run=1
+  shell_sel="$list_file_early.shellsel"
+  : >"$shell_sel"
+  for arg in "${selected_args[@]}"; do
+    if grep -qxF -- "$arg" "$list_file_early"; then
+      printf '%s\n' "$arg" >>"$shell_sel"
+    elif runner_glob_of "$arg" >/dev/null; then
+      runner_files+=("$arg")
+    else
+      rm -f "$list_file_early" "$shell_sel"
+      echo "gier: $arg is not a test the full run selects (an executable tests/*.sh, or a file matching a glob of runner=)" >&2
+      exit 2
+    fi
+  done
+  sort -u "$shell_sel" >"$list_file_early"
+  rm -f "$shell_sel"
+  if [ "${#runner_files[@]}" -gt 0 ]; then
+    runner_selected_cmd="$(runner_cmd_for "${runner_files[@]}")"
+  fi
+fi
+
+# GIER_SHARD=<index>/<total> (set by the pipeline from CI_NODE_INDEX and
+# CI_NODE_TOTAL) keeps every <total>th test of the sorted list, starting at
+# <index> (1-based). Unset: every test runs. With files named, the shard
+# applies to the selected list.
+if [ -n "${GIER_SHARD:-}" ]; then
+  shard_i="${GIER_SHARD%%/*}"
+  shard_n="${GIER_SHARD#*/}"
+  case "$shard_i/$shard_n" in
+    */*[!0-9]*|*[!0-9]*/*|/*|*/) shard_i=0 ;;
+  esac
+  if [ "$GIER_SHARD" = "$shard_i/$shard_n" ] && [ "$shard_i" -ge 1 ] && [ "$shard_i" -le "$shard_n" ]; then
+    shard_applied=1
+    if [ -s "$list_file_early" ]; then shard_before_empty=0; fi
+    awk -v i="$shard_i" -v n="$shard_n" '(NR - 1) % n == i - 1' "$list_file_early" >"$list_file_early.shard"
+    mv "$list_file_early.shard" "$list_file_early"
+    shard_count="$(grep -c . "$list_file_early" || true)"
+    if [ "$shard_count" -eq 0 ]; then
+      echo "gier: shard $GIER_SHARD runs 0 tests" >&2
+    else
+      echo "gier: shard $GIER_SHARD runs $shard_count tests: $(sed 's|^tests/||; s|\.sh$||' "$list_file_early" | tr '\n' ' ')" >&2
+    fi
+  else
+    rm -f "$list_file_early"
+    echo "gier: GIER_SHARD must look like <index>/<total> with 1 <= index <= total, got '$GIER_SHARD'" >&2
+    exit 2
+  fi
+fi
+
+# The sharding and progress settings apply to this run only: a test that runs
+# a ./test of its own must not inherit them.
+progress_on="${GIER_PROGRESS:-}"
+unset GIER_SHARD GIER_PROGRESS
+
+if [ ! -s "$list_file_early" ] && [ "${#runner_files[@]}" -eq 0 ] && { [ "$shard_applied" -eq 0 ] || [ "$shard_before_empty" -eq 1 ]; }; then
+  rm -f "$list_file_early"
+  echo "ERROR: no executable tests found in tests/*.sh" >&2
+  exit 1
+fi
+
+# GIER_JOBS must be a positive whole number; refused before anything runs.
+if [ -n "${GIER_JOBS:-}" ]; then
+  case "$GIER_JOBS" in
+    *[!0-9]*|0|0[0-9]*)
+      rm -f "$list_file_early"
+      echo "gier: GIER_JOBS must be a positive whole number, got '$GIER_JOBS'" >&2
+      exit 2
+      ;;
+  esac
+fi
+
+# --- lock: refuse while a pid recorded in the lock file is still alive;
+# a lock with a dead pid, or with content that is not a bare pid at all
+# (garbage), is stale and taken over. No cleanup trap is set yet at this
+# point, so the refusal path below touches nothing -- in particular it
+# never removes the other run's lock. ---
+if [ -f "$lock_file" ]; then
+  lock_pid="$(cat "$lock_file" 2>/dev/null || true)"
+  case "$lock_pid" in
+    ''|*[!0-9]*) ;; # not a bare pid: garbage, treat as stale
+    *)
+      if kill -0 "$lock_pid" >/dev/null 2>&1; then
+        rm -f "$list_file_early"
+        echo "gier: another ./test run is already in progress (pid $lock_pid); leaving .gier/last-test alone" >&2
+        exit 2
+      fi
+      ;;
+  esac
+fi
+
+runner_tmp="$(mktemp -d)"
+# The tests install and update fixture projects, and install and update run
+# `claude plugin install` when a claude program is on PATH; a real one would act
+# on the machine's own Claude Code state from every fixture. Every test therefore runs
+# with HOME and CLAUDE_CONFIG_DIR inside the scratch folder, a stand-in claude first on
+# PATH, the Go caches pinned and the one global git setting given (gier-tk1; the shared
+# text above), all removed with the scratch folder.
+gier_isolate "$runner_tmp"
+mv "$list_file_early" "$runner_tmp/tests.list"
+list_file="$runner_tmp/tests.list"
+
+: >"$tmp_out"
+
+running_pid=()
+running_idx=()
+running_start=()
+running_tmp=()
+
+# Cleanup trap is set before the lock is written (just below), so an
+# interrupt in the window between taking the lock and finishing the run
+# always removes it; the refusal path above returns before this point and
+# never registers a trap that could touch a lock it doesn't own.
+plugin_files_changed=0
+cleanup_common() {
+  rm -rf "$runner_tmp"
+  rm -f "$tmp_out" "$files_tmp"
+  rm -f "$lock_file"
+  claude_check test || plugin_files_changed=1
+}
+# Exit status under an EXIT trap (gier-pst.84): bash 3.2 reads $? as 0 inside
+# the trap when the run dies under set -e or set -u. `exit` is wrapped to mark
+# the run finished; gier_on_exit exits 1 when the status is 0 and the run
+# never finished. An explicit `exit N` keeps N.
+gier_finished=0
+exit() { local s=$?; gier_finished=1; builtin exit "${1:-$s}"; }
+gier_on_exit() {
+  local s=$?
+  "$@" || true
+  if [ "$s" -eq 0 ] && [ "$gier_finished" -ne 1 ]; then s=1; fi
+  if [ "$s" -eq 0 ] && [ "$plugin_files_changed" -eq 1 ]; then s=1; fi
+  builtin exit "$s"
+}
+trap 'gier_on_exit cleanup_common' EXIT
+
+on_signal() {
+  local pid
+  for pid in "${running_pid[@]:-}"; do
+    [ -n "$pid" ] || continue
+    kill -TERM -- "-$pid" 2>/dev/null || true
+  done
+  cleanup_common
+  exit 130
+}
+trap on_signal INT TERM
+
+echo "$$" >"$lock_file"
+
+# emit: print to stdout and fold into the tmp output in one call, so the
+# console and .gier/last-test never drift apart.
+emit() {
+  printf '%s\n' "$1"
+  printf '%s\n' "$1" >>"$tmp_out"
+}
+
+emit_file() {
+  cat "$1"
+  cat "$1" >>"$tmp_out"
+}
+
+# tree_hash <root>: prints a single hash covering the content of every
+# tracked and untracked, non-ignored file under <root> (excluding
+# .gier/), or nothing outside a git repository. Kept identical to
+# TreeHash in go/internal/cmd/lasttest -- see the header comment above.
+# With a second argument the lines the hash is taken of ("<hash> <name>",
+# "deleted <name>") are also written to that file, from the same listing.
+tree_hash() {
+  local root="$1" keep="${2:-}"
+  git -C "$root" rev-parse --is-inside-work-tree >/dev/null 2>&1 || { printf '%s' ""; return 0; }
+  local listing plan files hashes combined result p h line
+  listing="$(mktemp)"
+  plan="$(mktemp)"
+  files="$(mktemp)"
+  hashes="$(mktemp)"
+  combined="$(mktemp)"
+  (cd "$root" && git ls-files -co --exclude-standard) | grep -v '^\.gier/' | LC_ALL=C sort >"$listing"
+  # One pass sorts the listing into files that exist (a symlink to one counts) and the rest.
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    if [ -f "$root/$p" ]; then
+      printf 'f %s\n' "$p" >&3
+      printf '%s\n' "$p"
+    else
+      printf 'd %s\n' "$p" >&3
+    fi
+  done <"$listing" 3>"$plan" >"$files"
+  # The existing files are hashed in one start; if that fails (an unreadable file),
+  # each is hashed on its own and an unreadable one gets an empty hash.
+  if ! git -C "$root" hash-object --stdin-paths <"$files" >"$hashes" 2>/dev/null; then
+    : >"$hashes"
+    while IFS= read -r p; do
+      printf '%s\n' "$(git -C "$root" hash-object -- "$p" 2>/dev/null || true)" >>"$hashes"
+    done <"$files"
+  fi
+  while IFS= read -r line; do
+    case "$line" in
+      "f "*) h=""; IFS= read -r h <&3 || h=""; printf '%s %s\n' "$h" "${line#f }" ;;
+      *) printf 'deleted %s\n' "${line#d }" ;;
+    esac
+  done <"$plan" 3<"$hashes" >"$combined"
+  result="$(git -C "$root" hash-object --stdin <"$combined")"
+  [ -z "$keep" ] || cp "$combined" "$keep"
+  rm -f "$listing" "$plan" "$files" "$hashes" "$combined"
+  printf '%s' "$result"
+}
+
+# The tree hash is computed once, right here, right after the lock is
+# taken and before any test starts -- a file edited by something else
+# while the suite runs must not be recorded as part of this green run.
+tree_hash_now=""
+if git -C "$repo_root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  tree_hash_now="$(tree_hash "$repo_root" "$runner_tmp/files.project")"
+fi
+
+# The shape of a readable repo= line; options after tests= are optional.
+# Identical to repoLineRE in go/internal/config/repos.go (a Go test compares the two).
+repo_line_re='^repo=([^[:space:]]+)[[:space:]]+runner=(.+)[[:space:]]+tests=([^[:space:]]+)(([[:space:]]+(uses=[^[:space:]]+|cache=no|protection=(none|manual)|merge=local|client|docs=[^[:space:]]+|pins=[^[:space:]]+|results=[^[:space:]]+|setup=[^[:space:]]+))*)$'
+
+# repo_parse_line <line>: parses one .gier/config repo=<path>
+# runner=<command> tests=<glob> line. <path> is the line's first
+# whitespace-delimited field; <command> is everything between "runner="
+# and the line's final " tests=" so a runner command may itself contain
+# spaces (e.g. "runner=npm test"). On success prints
+# "<path>\t<runner>\t<tests>" (tab separated) and returns 0. Returns 1
+# (nothing printed) when the line does not match that three-part shape, or
+# when the captured runner is empty or made of whitespace only (e.g.
+# "runner=  tests=x") -- both count as "cannot be read", the same as a
+# missing tests= part. The tests= glob ends at the first space; anything
+# after it may only be the options uses=<path>[,<path>...], cache=no and
+# docs=<glob> (read by bin/gier only)
+# (repo_options_of below). Kept identical to the Go reader, config.RepoLine in
+# go/internal/config, which go/internal/cmd/lasttest and bin/gier repos read the
+# same lines through (repo_line_re above is repoLineRE there, and a Go test
+# compares the two patterns) -- this runner ships standalone and cannot depend
+# on gier-go being present to run at all (see the twin comment on tree_hash
+# above).
+repo_parse_line() {
+  local line="$1"
+  if [[ "$line" =~ $repo_line_re ]]; then
+    local rp_path="${BASH_REMATCH[1]}" rp_runner="${BASH_REMATCH[2]}" rp_tests="${BASH_REMATCH[3]}"
+    case "$rp_runner" in
+      *[^[:space:]]*) ;;
+      *) return 1 ;;
+    esac
+    printf '%s\t%s\t%s\n' "$rp_path" "$rp_runner" "$rp_tests"
+    return 0
+  fi
+  return 1
+}
+
+# repo_options_of <line>: the options a readable repo= line carries after
+# tests= (`uses=<path>[,<path>...]`, `cache=no`), one per line.
+repo_options_of() {
+  [[ "$1" =~ $repo_line_re ]] || return 0
+  printf '%s\n' "${BASH_REMATCH[4]}" | tr -s '[:space:]' '\n' | grep -v '^$' || true
+}
+
+# repo_abs_for <path>: the repo's absolute root. A path starting with "/"
+# is used as given; anything else is relative to the project root
+# ($repo_root in scope). Kept identical to config.RepoAbsFor in
+# go/internal/config -- see the twin comment on repo_parse_line above.
+repo_abs_for() {
+  local base="$repo_root" proj wt
+  case "$1" in
+    /*) printf '%s' "$1"; return 0 ;;
+    ..|../*)
+      # A path climbing out of the project is the project's, not the story worktree's, but the
+      # story's own worktree of that repo (.gier/worktrees/<id>.repos/<basename>) when it exists.
+      case "$repo_root" in
+        */.gier/worktrees/*)
+          if [ -f "$repo_root/.git" ] && [ "$(basename "$(dirname "$repo_root")")" = worktrees ]; then
+            proj="$(dirname "$(dirname "$(dirname "$repo_root")")")"
+            wt="$proj/.gier/worktrees/$(basename "$repo_root").repos/$(basename "$1")"
+            if [ -f "$wt/.git" ]; then printf '%s' "$wt"; return 0; fi
+            base="$proj"
+          fi ;;
+      esac ;;
+  esac
+  printf '%s' "$base/$1"
+}
+
+# Declared repos: `.gier/config`'s `repo=<path> runner=<command>
+# tests=<glob> [uses=<path>,...] [cache=no]` lines, one per declared repo, parsed by repo_parse_line
+# above; path is relative to the project root (or used as given when it is
+# absolute, via repo_abs_for above). The tests= glob is recorded in the
+# config but not read here; the options feed the result cache below. Whitespace between the three parts,
+# and trailing whitespace on the line, is tolerated -- only the presence
+# of all three non-blank parts, in order, is required. A line that still
+# does not match (e.g. it has no "tests=" part at all, or its runner is
+# empty/whitespace-only) is unparsed: it is never run and fails by name
+# once, below, quoting the line itself and saying it cannot be read. None
+# means today's behaviour exactly (n_repo=0 below, no extra lines
+# anywhere).
+repo_raw=()
+repo_runner=()
+repo_line=()
+repo_parsed=()
+if [ -f "$repo_root/.gier/config" ]; then
+  while IFS= read -r rline; do
+    [ -n "$rline" ] || continue
+    rtrimmed="$(printf '%s' "$rline" | sed -E 's/[[:space:]]+$//')"
+    repo_line+=("$rtrimmed")
+    if parsed_fields="$(repo_parse_line "$rtrimmed")"; then
+      # shellcheck disable=SC2034 # read -r needs a name for the tests column; only path and runner are used here
+      IFS=$'\t' read -r rp_field_path rp_field_runner rp_field_tests <<<"$parsed_fields"
+      repo_raw+=("$rp_field_path")
+      repo_runner+=("$rp_field_runner")
+      repo_parsed+=("1")
+    else
+      repo_raw+=("")
+      repo_runner+=("")
+      repo_parsed+=("0")
+    fi
+  done < <(grep -E '^repo=' "$repo_root/.gier/config" || true)
+fi
+n_repo=${#repo_raw[@]}
+
+# In a project whose tests are all installed copies (coord_copies, decided
+# above from the whole list) only the declared repos' runners count. A full run
+# drops the copies quietly; a selected run (named files or a shard slice) gives
+# each selected copy one SKIP line. A project owning any test runs every
+# selected test, copies included.
+skipped_list="$runner_tmp/skipped.list"
+: >"$skipped_list"
+if [ "$coord_copies" -eq 1 ]; then
+  if [ "$selected_run" -eq 1 ] || [ "$shard_applied" -eq 1 ]; then
+    cat "$list_file" >"$skipped_list"
+  fi
+  : >"$list_file"
+fi
+# Every test the run is to account for: checked before the summary.
+listed_file="$runner_tmp/listed.list"
+cat "$list_file" "$skipped_list" >"$listed_file"
+
+# Each declared repo's tree hash, taken now (same instant as the project's
+# own, above) so an edit made while the suite runs is never folded into a
+# green record. A repo whose line could not be parsed, whose path does not
+# exist, or is not a git repo, gets no hash (repo_hash entry stays empty)
+# and is never run -- it fails by name once, below, instead.
+# repo_state <root>: the repo's working-tree state, git status --porcelain with
+# every untracked file named and ignored files left out, sorted; it takes no
+# index lock, so a runner running in the repo is not disturbed.
+repo_state() {
+  GIT_OPTIONAL_LOCKS=0 git -C "$1" status --porcelain --untracked-files=all 2>/dev/null | LC_ALL=C sort || true
+}
+repo_valid=()
+repo_reason=()
+repo_hash=()
+repo_left=()
+# Each valid declared repo's working-tree state before the run, compared after it.
+repo_state_before=()
+# Under --pipeline the paths of declared repos left out, one per line, in a file
+# beside the snapshot that tests/lib-infra.sh's declared_repo finds by walking
+# up from its own root; $runner_tmp takes it away on every exit path.
+left_out_file="$runner_tmp/pipeline-left-out"
+
+# skip_path_of <log>: under --pipeline, the left-out path a test's log names
+# with declared_repo's "needs repo <path>: left out of the pipeline" line.
+skip_path_of() {
+  local sp
+  [ -s "$left_out_file" ] || return 1
+  while IFS= read -r sp; do
+    [ -n "$sp" ] || continue
+    if grep -qxF "needs repo $sp: left out of the pipeline" "$1"; then
+      printf '%s' "$sp"
+      return 0
+    fi
+  done <"$left_out_file"
+  return 1
+}
+i=0
+while [ "$i" -lt "$n_repo" ]; do
+  if [ "${repo_parsed[$i]}" -ne 1 ]; then
+    repo_valid+=("0"); repo_reason+=("cannot be read"); repo_hash+=(""); repo_left+=("0")
+  else
+    repo_abs="$(repo_abs_for "${repo_raw[$i]}")"
+    if [ ! -d "$repo_abs" ]; then
+      repo_valid+=("0"); repo_reason+=("not found"); repo_hash+=("")
+      if [ "$pipeline_run" -eq 1 ]; then
+        repo_left+=("1")
+        printf '%s\n' "${repo_raw[$i]}" >>"$left_out_file"
+      else
+        repo_left+=("0")
+      fi
+    elif ! git -C "$repo_abs" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+      repo_valid+=("0"); repo_reason+=("not a git repository"); repo_hash+=(""); repo_left+=("0")
+    else
+      repo_valid+=("1"); repo_reason+=(""); repo_hash+=("$(tree_hash "$repo_abs" "$runner_tmp/files.$i")"); repo_left+=("0")
+      repo_state_before[$i]="$(repo_state "$repo_abs")"
+    fi
+  fi
+  i=$((i + 1))
+done
+
+# The project tests' result key, taken here (before the snapshot copies
+# anything): one hash of the tree hash above, .gier/config, the rendered .claude/
+# and .opencode/ files (git ignores them in a source checkout; the snapshot copies
+# them and tests read them), each declared repo's tree hash and this runner. The
+# test's own path is the entry's line in .gier/test-cache ("test <path>"), so no
+# program is started per test. The machine (bd, git, python3) and the commit are
+# not in it. --pipeline neither reads nor writes these entries; a declared repo
+# that is not valid, or a checkout outside git, leaves every test uncached.
+test_cache_on=0
+test_key=""
+if [ "$pipeline_run" -eq 0 ] && [ -n "$tree_hash_now" ]; then
+  test_cache_on=1
+  tk_in="$runner_tmp/test-key.in"
+  {
+    printf 'tree %s\n' "$tree_hash_now"
+    if [ -f .gier/config ]; then
+      printf 'config %s\n' "$(git hash-object .gier/config 2>/dev/null || true)"
+    else
+      printf 'config none\n'
+    fi
+    printf 'runner %s\n' "$(git hash-object "${BASH_SOURCE[0]}" 2>/dev/null || true)"
+  } >"$tk_in"
+  tk_dirs=()
+  for host_dir in .claude .opencode; do
+    if [ -d "$host_dir" ]; then tk_dirs+=("$host_dir"); fi
+  done
+  if [ "${#tk_dirs[@]}" -gt 0 ]; then
+    tk_files="$(find "${tk_dirs[@]}" -type f 2>/dev/null | LC_ALL=C sort || true)"
+    if [ -n "$tk_files" ]; then
+      printf 'rendered\n%s\n' "$tk_files" >>"$tk_in"
+      git hash-object --stdin-paths <<<"$tk_files" >>"$tk_in" 2>/dev/null || test_cache_on=0
+    fi
+  fi
+  i=0
+  while [ "$i" -lt "$n_repo" ]; do
+    if [ "${repo_valid[$i]}" -eq 1 ]; then
+      printf 'repo %s %s\n' "${repo_raw[$i]}" "${repo_hash[$i]}" >>"$tk_in"
+    else
+      test_cache_on=0
+    fi
+    i=$((i + 1))
+  done
+  test_key="$(git hash-object --stdin <"$tk_in" 2>/dev/null || true)"
+  [ -n "$test_key" ] || test_cache_on=0
+fi
+
+# The snapshot: every test, and a project's own runner=, runs from a copy of
+# the checkout taken here, with the tree hash, so a commit or edit landing in
+# the checkout during the run reaches no test. The copy is a --shared clone
+# (no checkout) at the starting HEAD, so git in it reports that commit, with
+# the working files (committed, uncommitted and untracked, not ignored, plus a rendered .claude/ and .opencode/) laid
+# over it and the index reset to HEAD. What the runner writes (.gier/, lock,
+# cache) still goes to $repo_root. Outside a git repository, or with no commit
+# yet, the checkout itself is run. It lives under $runner_tmp, which every
+# exit path removes.
+# A snapshot that cannot be made whole stops the run before any test: one line
+# naming the file, exit 1 through the EXIT trap (which removes the snapshot and
+# the lock); .gier/last-test is not written, so its previous content stays.
+# copy-program: begin
+# copy_listed <src> <dest> <list> <strict>: one python3 start copies every file named in the
+# NUL-separated <list> from <src> to <dest>, with mode and time (a symlink as a link, as cp -pP
+# does), each parent directory made once; a name that no longer exists is skipped. A file that
+# exists and cannot be copied is skipped too, unless <strict> is 1: then its name is printed and
+# the program exits 1.
+copy_listed() {
+  python3 -I -c '
+import os, shutil, sys
+src, dest, lst, strict = sys.argv[1:5]
+made = set()
+with open(lst, "rb") as fh:
+    names = fh.read().split(b"\0")
+for raw in names:
+    if not raw:
+        continue
+    f = os.fsdecode(raw)
+    s = os.path.join(src, f)
+    if not os.path.lexists(s):
+        continue
+    d = os.path.join(dest, f)
+    try:
+        p = os.path.dirname(d)
+        if p not in made:
+            os.makedirs(p, exist_ok=True)
+            made.add(p)
+        shutil.copy2(s, d, follow_symlinks=False)
+    except Exception:
+        if strict == "1":
+            print(f)
+            sys.exit(1)
+' "$@"
+}
+# copy-program: end
+snap_stop() {
+  echo "test: the snapshot could not copy $1; nothing ran"
+  exit 1
+}
+run_root="$repo_root"
+# Declared repos a test reaches from the snapshot: each valid repo= line whose
+# path is relative and climbs out of the project ("../x", "../../y/z") gets a
+# link at that path from the snapshot's root. The snapshot sits climb-depth
+# folders under $runner_tmp (one more than the longest climb) so every link
+# lands inside it and none shares a folder with a runner file; with no such
+# line it stays at $runner_tmp/snapshot. A line that is absolute, inside the
+# project, climbing back in ("../a/../b") or not valid gets no link.
+link_idx=()
+link_max=0
+snap_name=snapshot
+i=0
+while [ "$i" -lt "$n_repo" ]; do
+  lp="${repo_raw[$i]}"
+  if [ "${repo_valid[$i]}" = 1 ]; then
+    case "$lp" in
+      ../*)
+        lrest="$lp"; lups=0
+        while [ "${lrest#../}" != "$lrest" ]; do lrest="${lrest#../}"; lups=$((lups + 1)); done
+        case "/$lrest/" in
+          */../*|*/./*|//) ;;
+          *)
+            link_idx+=("$i")
+            [ "$lups" -le "$link_max" ] || link_max="$lups"
+            if [ "$lups" -eq 1 ]; then
+              case "$lrest" in snapshot|snapshot/*) snap_name=snapshot-run ;; esac
+            fi
+            ;;
+        esac
+        ;;
+    esac
+  fi
+  i=$((i + 1))
+done
+if git -C "$repo_root" rev-parse --verify -q HEAD >/dev/null 2>&1; then
+  snap_parent="$runner_tmp"
+  k=0
+  while [ "$k" -lt "$link_max" ]; do snap_parent="$snap_parent/w"; k=$((k + 1)); done
+  snap="$snap_parent/$snap_name"
+  mkdir -p "$snap_parent" 2>/dev/null || true
+  if git clone -q --shared --no-checkout "$repo_root" "$snap" >/dev/null 2>&1; then
+    git -C "$snap" remote remove origin >/dev/null 2>&1 || true
+    # A clone makes only the current branch local; the others were origin/*
+    # and went with the remote. Every other local branch of the checkout is
+    # made local here, at the commit it has now (objects come through --shared).
+    git -C "$repo_root" for-each-ref --format='%(refname) %(objectname)' refs/heads 2>/dev/null \
+      | while read -r br_ref br_sha; do
+          git -C "$snap" rev-parse --verify -q "$br_ref" >/dev/null 2>&1 || git -C "$snap" update-ref "$br_ref" "$br_sha" >/dev/null 2>&1 || true
+        done || true
+    snap_list="$runner_tmp/snapshot.list"
+    git -C "$repo_root" ls-files -co --exclude-standard -z >"$snap_list" 2>/dev/null || true
+    # One python3 start copies the whole list (a vanished file is skipped, a file that exists
+    # and cannot be copied is printed by the program and stops the run).
+    snap_bad="$(copy_listed "$repo_root" "$snap" "$snap_list" 1 2>/dev/null)" || snap_stop "${snap_bad:-the file list}"
+    # go/bin/gier-go is ignored by git too; the copy carries it (with its time, so it stays
+    # newer than the copied .go files) and the tests run know show through Go.
+    if [ -x "$repo_root/go/bin/gier-go" ]; then
+      mkdir -p "$snap/go/bin" 2>/dev/null || snap_stop "go/bin"
+      cp -pP "$repo_root/go/bin/gier-go" "$snap/go/bin/gier-go" 2>/dev/null || snap_stop "go/bin/gier-go"
+    fi
+    # .claude/ and .opencode/ are rendered into a source checkout and ignored
+    # by git, so the listing misses them; the tests read them.
+    for host_dir in .claude .opencode; do
+      [ -d "$repo_root/$host_dir" ] || continue
+      mkdir -p "$snap/$host_dir" 2>/dev/null || snap_stop "$host_dir"
+      cp -pPR "$repo_root/$host_dir/." "$snap/$host_dir/" 2>/dev/null || snap_stop "$host_dir"
+    done
+    # Every other ignored top-level entry (node_modules/, .venv/, build output)
+    # is linked, so a runner= keeps its dependencies. .claude/ and .opencode/
+    # above stay real copies: the tests read them, and a link would let a
+    # mid-run edit through.
+    git -C "$repo_root" ls-files -o -i --exclude-standard --directory -z 2>/dev/null >"$snap_list" || true
+    while IFS= read -r -d '' f; do
+      f="${f%/}"
+      case "$f" in */*|.gier|.git|.claude|.opencode) continue ;; esac
+      [ -e "$snap/$f" ] || [ -L "$snap/$f" ] || ln -s "$repo_root/$f" "$snap/$f" 2>/dev/null || true
+    done <"$snap_list"
+    # Each declared repo is linked, live, at its declared path from the root.
+    for li in ${link_idx[@]+"${link_idx[@]}"}; do
+      link_at="$snap/${repo_raw[$li]}"
+      [ -e "$link_at" ] || [ -L "$link_at" ] && continue
+      mkdir -p "$(dirname "$link_at")" 2>/dev/null || continue
+      ln -s "$(repo_abs_for "${repo_raw[$li]}")" "$link_at" 2>/dev/null || true
+    done
+    git -C "$snap" reset -q >/dev/null 2>&1 || true
+    run_root="$snap"
+  fi
+fi
+
+# Result cache, .gier/test-cache: the latest pass, as three kinds of entry.
+#  - one per repo= line, "<key><TAB><line>". key = hash of the repo's tree hash,
+#    runner, whole line and the tree hash of each uses= path (no uses=: of the
+#    project and every other declared repo; uses=none: of nothing extra). The
+#    key leaves out files git ignores. A repo with a cached pass for its key is
+#    not run (--full and cache=no always run it).
+#  - one per project test, "<test_key><TAB>test <path>"; test_key is taken
+#    above, before the snapshot. A test with a cached pass at this run's
+#    test_key is not run (--full always runs it).
+#  - for the project runner, "<test_key><TAB>runner-all" after a passing full run
+#    and "<test_key><TAB>runner <file>" per named file after a passing selected
+#    run. runner-all serves every run; a selected run is handed only the files
+#    without an entry, and starts no runner when all have one.
+cache_file="$gier_dir/test-cache"
+# The cache is read once into a private copy; one that cannot be read is
+# treated as empty (everything runs) and never stops the run.
+cache_old="$runner_tmp/test-cache.old"
+cat "$cache_file" >"$cache_old" 2>/dev/null || : >"$cache_old"
+
+# cache_entry_for <file> <line>: the last entry in <file> whose line (the
+# text after the FIRST tab) equals <line> exactly, as "<key><TAB><line>".
+# The line goes in through the environment: awk -v would rewrite backslashes.
+cache_entry_for() {
+  CACHE_LINE="$2" awk '
+    { t = index($0, "\t"); if (t > 0 && substr($0, t + 1) == ENVIRON["CACHE_LINE"]) last = $0 }
+    END { if (last != "") print last }' "$1" 2>/dev/null || true
+}
+
+repo_key=()
+repo_cached=()
+repo_nocache=()
+repo_note=()
+k=0
+while [ "$k" -lt "$n_repo" ]; do
+  repo_key+=("")
+  repo_cached+=("0")
+  repo_nocache+=("0")
+  repo_note+=("")
+  if [ "${repo_valid[$k]}" -eq 1 ]; then
+    key_in="$(mktemp)"
+    printf '%s\n%s\n%s\n' "${repo_hash[$k]}" "${repo_runner[$k]}" "${repo_line[$k]}" >"$key_in"
+    has_uses=0
+    while IFS= read -r opt; do
+      case "$opt" in
+        cache=no) repo_nocache[$k]=1 ;;
+        uses=none) has_uses=1 ;;
+        uses=*)
+          has_uses=1
+          IFS=, read -r -a use_paths <<<"${opt#uses=}"
+          for up in "${use_paths[@]:-}"; do
+            [ -n "$up" ] || continue
+            up_abs="$(repo_abs_for "$up")"
+            if [ ! -d "$up_abs" ]; then
+              repo_nocache[$k]=1; repo_note[$k]="uses=$up is not found"
+            elif ! git -C "$up_abs" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+              repo_nocache[$k]=1; repo_note[$k]="uses=$up is not a git repository"
+            else
+              printf 'uses %s %s\n' "$up" "$(tree_hash "$up_abs")" >>"$key_in"
+            fi
+          done
+          ;;
+      esac
+    done < <(repo_options_of "${repo_line[$k]}")
+    # No uses=: the key also covers the project and every other declared
+    # repo. One that is missing or not a git repo leaves this repo uncached.
+    if [ "$has_uses" -eq 0 ]; then
+      [ -z "$tree_hash_now" ] || printf 'default . %s\n' "$tree_hash_now" >>"$key_in"
+      j=0
+      while [ "$j" -lt "$n_repo" ]; do
+        if [ "$j" -ne "$k" ] && [ "${repo_parsed[$j]}" -eq 1 ]; then
+          if [ "${repo_valid[$j]}" -eq 1 ]; then
+            printf 'default %s %s\n' "${repo_raw[$j]}" "${repo_hash[$j]}" >>"$key_in"
+          else
+            repo_nocache[$k]=1; repo_note[$k]="repo ${repo_raw[$j]} is ${repo_reason[$j]}, and no uses= narrows the key"
+          fi
+        fi
+        j=$((j + 1))
+      done
+    fi
+    repo_key[$k]="$(git hash-object --stdin <"$key_in")"
+    rm -f "$key_in"
+    if [ "$full_run" -eq 0 ] && [ "${repo_nocache[$k]}" -eq 0 ]; then
+      hit="$(cache_entry_for "$cache_old" "${repo_line[$k]}")"
+      [ "${hit%%	*}" != "${repo_key[$k]}" ] || repo_cached[$k]=1
+    fi
+  fi
+  k=$((k + 1))
+done
+
+pass_count=0
+fail_count=0
+
+# A failing entry is noted for the failing lines in these parallel arrays.
+fail_name=()
+fail_log=()
+fail_kind=()
+fail_repo_k=()
+fail_unprinted=()
+record_status=0
+# failed_check_names <log>: the words of each failed check in a test's output, one per line,
+# from its "not ok <n> - <words> # assertion|error: ..." lines (lib.sh's check, gier-dfa.16).
+failed_check_names() {
+  sed -nE 's/^not ok [0-9]+ - (.*) # (assertion|error): .*$/\1/p' "$1" | awk 'NF && !seen[$0]++'
+}
+# failed_checks <log>: those words joined by "; ", or nothing.
+failed_checks() {
+  failed_check_names "$1" | awk '{ printf "%s%s", sep, $0; sep = "; " }'
+}
+# never_printed <test file> <log>: the check numbers written literally in a test (a line starting
+# `check <n>`) that have no `ok <n>` or `not ok <n>` line in its output, joined by ", ", or nothing
+# (gier-8z5.20). A test that calls no check, or only with a non-literal number, owes no line.
+never_printed() {
+  [ -f "$1" ] || return 0
+  awk 'FNR == NR { if (match($0, /^[ \t]*check[ \t]+[0-9]+([ \t]|$)/)) { s = substr($0, RSTART, RLENGTH); gsub(/[^0-9]/, "", s); if (!(s in want)) { want[s] = 1; ord[++n] = s } } next }
+    { if ($1 == "ok" && $2 ~ /^[0-9]+$/) got[$2] = 1; else if ($1 == "not" && $2 == "ok" && $3 ~ /^[0-9]+$/) got[$3] = 1 }
+    END { for (i = 1; i <= n; i++) if (!(ord[i] in got)) { printf "%s%s", sep, ord[i]; sep = ", " } }' "$1" "$2"
+}
+# record_result <name> <status> <secs> <log_file> [kind] [repo-index]: emits the
+# PASS/FAIL line (with its elapsed-time suffix), the failing log on FAIL, and
+# updates the running pass/fail counts. Shared by the project runner and each
+# test. kind is test (default), runner, repo, or none (a repo that could not be
+# run: its FAIL line names the problem, so no failing line); repo-index is the
+# declared repo's index for kind repo.
+record_result() {
+  local name="$1" status="$2" secs="$3" logf="$4" kind="${5:-test}" checks="" unprinted=""
+  # A test that runs its checks with lib.sh's check prints one line per check (gier-dfa.16); a
+  # failed check fails the test even when its own EXIT trap lost the exit status.
+  if [ "$kind" = test ]; then
+    checks="$(failed_checks "$logf")"
+    if [ "$status" -eq 0 ] && [ -n "$checks" ]; then status=1; fi
+    # A check number written in the test that printed no line means the test never ran it.
+    unprinted="$(never_printed "tests/$name.sh" "$logf")"
+    if [ -n "$unprinted" ]; then status=1; fi
+  fi
+  record_status="$status"
+  if [ "$status" -eq 0 ]; then
+    emit "PASS $name (${secs}s)"
+    pass_count=$((pass_count + 1))
+  else
+    emit "FAIL $name (${secs}s)${checks:+ failing checks: $checks}${unprinted:+ checks that never printed: $unprinted}"
+    emit_file "$logf"
+    fail_count=$((fail_count + 1))
+    if [ "$kind" != none ]; then
+      fail_name+=("$name")
+      fail_log+=("$logf")
+      fail_kind+=("$kind")
+      fail_repo_k+=("${6:--1}")
+      fail_unprinted+=("$unprinted")
+    fi
+  fi
+}
+
+# Project runner wiring: `.gier/config`'s `runner=<cmd>` (absent or `none`
+# means no runner), run from the project root before the shell tests, and
+# counted as one test in the summary.
+run_runner_cmd="$runner_cmd"
+if [ "$selected_run" -eq 1 ]; then run_runner_cmd="$runner_selected_cmd"; fi
+runner_ran=0
+runner_outcome=none
+runner_pass_lines="$runner_tmp/runner.pass"
+: >"$runner_pass_lines"
+runner_handed=()
+runner_served=()
+if [ "$selected_run" -eq 1 ] && [ "${#runner_files[@]}" -gt 0 ]; then
+  runner_handed=("${runner_files[@]}")
+fi
+if [ -n "$run_runner_cmd" ]; then
+  runner_ran=1
+  # A runner pass saved at this key serves this run: runner-all serves every
+  # run; "runner <file>" serves a selected run's file. Only the named files
+  # without a pass are handed to the runner.
+  runner_verdict=run
+  if [ "$test_cache_on" -eq 1 ] && [ "$full_run" -eq 0 ]; then
+    runner_in="$runner_tmp/runner.files"
+    : >"$runner_in"
+    if [ "${#runner_handed[@]}" -gt 0 ]; then printf '%s\n' "${runner_handed[@]}" >"$runner_in"; fi
+    runner_out="$(TEST_KEY="$test_key" awk -v lf="$runner_in" '
+      FILENAME == lf { if ($0 != "" && !($0 in seen)) { seen[$0] = 1; ord[++n] = $0 }; next }
+      { t = index($0, "\t")
+        if (t > 0 && substr($0, 1, t - 1) == ENVIRON["TEST_KEY"]) {
+          l = substr($0, t + 1)
+          if (l == "runner-all") all = 1
+          else if (substr(l, 1, 7) == "runner ") hit[substr(l, 8)] = 1
+        } }
+      END {
+        miss = 0
+        for (i = 1; i <= n; i++) if (!(ord[i] in hit)) miss++
+        print (all || (n > 0 && miss == 0)) ? "cached" : "run"
+        for (i = 1; i <= n; i++) print ((all || ord[i] in hit) ? "S " : "H ") ord[i]
+      }' "$runner_in" "$cache_old" 2>/dev/null || true)"
+    # The first line is the verdict; "S <file>" lines are the named files a
+    # pass serves, "H <file>" lines the ones the runner is handed, in the order
+    # named.
+    runner_handed=()
+    runner_served=()
+    runner_first=1
+    while IFS= read -r rf; do
+      if [ "$runner_first" -eq 1 ]; then
+        runner_first=0
+        [ "$rf" != cached ] || runner_verdict=cached
+        continue
+      fi
+      case "$rf" in
+        "S "*) runner_served+=("${rf#S }") ;;
+        "H "*) runner_handed+=("${rf#H }") ;;
+      esac
+    done <<<"$runner_out"
+    if [ "$runner_verdict" = run ] && [ "$selected_run" -eq 1 ] && [ "${#runner_served[@]}" -gt 0 ] && [ "${#runner_handed[@]}" -gt 0 ]; then
+      run_runner_cmd="$(runner_cmd_for "${runner_handed[@]}")"
+    else
+      runner_handed=()
+      if [ "$selected_run" -eq 1 ] && [ "${#runner_files[@]}" -gt 0 ]; then
+        runner_handed=("${runner_files[@]}")
+      fi
+    fi
+  fi
+  emit "RUNNER $run_runner_cmd"
+  if [ "$runner_verdict" = cached ]; then
+    emit "CACHED runner (passed at ${test_key:0:7})"
+    for rf in ${runner_served[@]:+"${runner_served[@]}"}; do
+      emit "CACHED runner $rf (passed at ${test_key:0:7})"
+    done
+    pass_count=$((pass_count + 1))
+  else
+    for rf in ${runner_served[@]:+"${runner_served[@]}"}; do
+      emit "CACHED runner $rf (passed at ${test_key:0:7})"
+    done
+    runner_log="$runner_tmp/runner.log"
+    runner_start=$(date +%s)
+    runner_status=0
+    (cd "$run_root" && /bin/sh -c "$run_runner_cmd") >"$runner_log" 2>&1 || runner_status=$?
+    record_result runner "$runner_status" "$(($(date +%s) - runner_start))" "$runner_log" runner
+    if [ "$runner_status" -ne 0 ]; then
+      runner_outcome=fail
+    else
+      runner_outcome=pass
+      if [ "$selected_run" -eq 0 ]; then
+        printf 'runner-all\n' >"$runner_pass_lines"
+      else
+        printf 'runner %s\n' "${runner_handed[@]}" >"$runner_pass_lines"
+      fi
+    fi
+  fi
+fi
+
+# --- names/count, in list order ---
+names=()
+while IFS= read -r t; do
+  [ -n "$t" ] || continue
+  names+=("$(basename "$t" .sh)")
+done <"$list_file"
+n_tests=${#names[@]}
+
+# test_cached[i]=1: the cache holds a pass for this test at test_key; the test
+# is not started. One awk reads the list and the cache, one flag per test.
+test_cached=()
+i=0
+while [ "$i" -lt "$n_tests" ]; do
+  test_cached+=("0")
+  i=$((i + 1))
+done
+if [ "$test_cache_on" -eq 1 ] && [ "$full_run" -eq 0 ] && [ "$n_tests" -gt 0 ]; then
+  cached_flags="$(TEST_KEY="$test_key" awk -v lf="$list_file" '
+    FILENAME == lf { if ($0 != "") ord[++n] = $0; next }
+    { t = index($0, "\t")
+      if (t > 0 && substr($0, 1, t - 1) == ENVIRON["TEST_KEY"] && substr($0, t + 1, 5) == "test ") hit[substr($0, t + 6)] = 1 }
+    END { for (i = 1; i <= n; i++) print ((ord[i] in hit) ? 1 : 0) }
+  ' "$list_file" "$cache_old" 2>/dev/null || true)"
+  i=0
+  while IFS= read -r cflag; do
+    [ "$i" -lt "$n_tests" ] || break
+    [ "$cflag" != 1 ] || test_cached[$i]=1
+    i=$((i + 1))
+  done <<<"$cached_flags"
+fi
+
+# --- jobs: this project's own tests, then each valid declared repo, run
+# concurrently under the same worker pool. An invalid repo (not found, or
+# not a git repo) is never launched; it is resolved below, in config order,
+# without occupying a slot. ---
+job_kind=()
+job_repo_i=()
+repo_job_idx=()
+i=0
+while [ "$i" -lt "$n_tests" ]; do
+  job_kind+=("test")
+  job_repo_i+=("-1")
+  i=$((i + 1))
+done
+n_jobs=$n_tests
+k=0
+while [ "$k" -lt "$n_repo" ]; do
+  if [ "${repo_valid[$k]}" -eq 1 ] && [ "${repo_cached[$k]}" -eq 0 ]; then
+    job_kind+=("repo")
+    job_repo_i+=("$k")
+    repo_job_idx[$k]=$n_jobs
+    n_jobs=$((n_jobs + 1))
+  fi
+  k=$((k + 1))
+done
+
+statuses=()
+elapsed_secs=()
+i=0
+while [ "$i" -lt "$n_jobs" ]; do
+  statuses+=("")
+  elapsed_secs+=("")
+  i=$((i + 1))
+done
+
+# At most 4 tests at once by default (fewer when the machine has fewer
+# cores); GIER_JOBS=<n> overrides it.
+max_slots="$(head -n1 <<<"$( (nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1))")"
+case "$max_slots" in
+  ''|*[!0-9]*) max_slots=1 ;;
+esac
+[ "$max_slots" -ge 1 ] || max_slots=1
+[ "$max_slots" -le 4 ] || max_slots=4
+if [ -n "${GIER_JOBS:-}" ]; then
+  max_slots="$GIER_JOBS"
+fi
+
+next_launch=0
+while :; do
+  # Launch while slots are free and tests remain.
+  while [ "${#running_idx[@]}" -lt "$max_slots" ] && [ "$next_launch" -lt "$n_jobs" ]; do
+    idx="$next_launch"
+    if [ "${job_kind[$idx]}" = "test" ] && [ "${test_cached[$idx]}" = 1 ]; then
+      # a cached pass: nothing is started
+      statuses[$idx]=0
+      elapsed_secs[$idx]=0
+      next_launch=$((next_launch + 1))
+      continue
+    fi
+    test_tmp="$(mktemp -d "$runner_tmp/t.XXXXXX")"
+    log_file="$runner_tmp/job_$idx.log"
+    : >"$log_file"
+    set -m
+    if [ "${job_kind[$idx]}" = "test" ]; then
+      t="tests/${names[$idx]}.sh"
+      # Start the job with SIGINT ignored, as the GitLab runner does.
+      (trap '' INT; TMPDIR="$test_tmp" exec "$run_root/$t") >"$log_file" 2>&1 &
+    else
+      repo_k="${job_repo_i[$idx]}"
+      repo_abs="$(repo_abs_for "${repo_raw[$repo_k]}")"
+      repo_cmd="${repo_runner[$repo_k]}"
+      : >"$runner_tmp/start_$idx"
+      (trap '' INT; cd "$repo_abs" && /bin/sh -c "$repo_cmd") >"$log_file" 2>&1 &
+    fi
+    pid=$!
+    set +m
+    running_pid+=("$pid")
+    running_idx+=("$idx")
+    running_start+=("$(date +%s)")
+    running_tmp+=("$test_tmp")
+    next_launch=$((next_launch + 1))
+  done
+
+  [ "${#running_idx[@]}" -eq 0 ] && break
+
+  # Poll for a finished child; bash 3.2 has no `wait -n`.
+  progressed=0
+  new_pid=()
+  new_idx=()
+  new_start=()
+  new_tmp=()
+  n_running=${#running_idx[@]}
+  j=0
+  while [ "$j" -lt "$n_running" ]; do
+    pid="${running_pid[$j]}"
+    idx="${running_idx[$j]}"
+    start="${running_start[$j]}"
+    tdir="${running_tmp[$j]}"
+    if kill -0 "$pid" >/dev/null 2>&1; then
+      new_pid+=("$pid")
+      new_idx+=("$idx")
+      new_start+=("$start")
+      new_tmp+=("$tdir")
+    else
+      status=0
+      wait "$pid" || status=$?
+      statuses[$idx]="$status"
+      elapsed_secs[$idx]=$(($(date +%s) - start))
+      # GIER_PROGRESS=1 (set by the pipeline): one line on stderr as each test
+      # finishes; the PASS/FAIL results below still print at the end, in order.
+      if [ -n "$progress_on" ] && [ "$idx" -lt "$n_tests" ]; then
+        if [ "$status" -eq 0 ]; then
+          echo "done PASS ${names[$idx]} (${elapsed_secs[$idx]}s)" >&2
+        elif [ "$pipeline_run" -eq 1 ] && [ "$status" -eq 77 ] && skip_path_of "$runner_tmp/job_$idx.log" >/dev/null; then
+          # the same rule as the SKIP result line below
+          echo "done SKIP ${names[$idx]} (${elapsed_secs[$idx]}s)" >&2
+        else
+          echo "done FAIL ${names[$idx]} (${elapsed_secs[$idx]}s)" >&2
+        fi
+      fi
+      rm -rf "$tdir"
+      progressed=1
+    fi
+    j=$((j + 1))
+  done
+  running_pid=("${new_pid[@]:-}")
+  running_idx=("${new_idx[@]:-}")
+  running_start=("${new_start[@]:-}")
+  running_tmp=("${new_tmp[@]:-}")
+  # ${arr[@]:-} on an emptied array leaves one empty element; drop it.
+  if [ "${#running_pid[@]}" -eq 1 ] && [ -z "${running_pid[0]}" ]; then
+    running_pid=()
+    running_idx=()
+    running_start=()
+    running_tmp=()
+  fi
+
+  [ "$progressed" -eq 1 ] || sleep 0.1
+done
+
+# --- print results: this project's own tests in list order, then each
+# declared repo in config order (whether it ran or failed by name) ---
+while IFS= read -r t; do
+  [ -n "$t" ] || continue
+  emit "SKIP $(basename "$t" .sh): an installed copy; a coordination repo runs only its declared repos"
+done <"$skipped_list"
+# Each test's outcome this run, "<P|F|C><TAB><path>" (passed, failed, cached),
+# read below when the test entries of the cache are rewritten.
+test_results="$runner_tmp/test-results"
+: >"$test_results"
+i=0
+while [ "$i" -lt "$n_tests" ]; do
+  name="${names[$i]}"
+  if [ "$pipeline_run" -eq 1 ] && [ "${statuses[$i]}" = 77 ] && skip_sp="$(skip_path_of "$runner_tmp/job_$i.log")"; then
+    emit "SKIP $name: reads repo $skip_sp, left out of the pipeline; it runs in ./test on the laptop"
+    i=$((i + 1))
+    continue
+  fi
+  if [ "${test_cached[$i]}" = 1 ]; then
+    emit "CACHED $name (passed at ${test_key:0:7})"
+    pass_count=$((pass_count + 1))
+    printf 'C\ttests/%s.sh\n' "$name" >>"$test_results"
+    i=$((i + 1))
+    continue
+  fi
+  record_result "$name" "${statuses[$i]}" "${elapsed_secs[$i]}" "$runner_tmp/job_$i.log"
+  if [ "$record_status" -eq 0 ]; then outcome=P; else outcome=F; fi
+  printf '%s\ttests/%s.sh\n' "$outcome" "$name" >>"$test_results"
+  i=$((i + 1))
+done
+
+# Every listed test has exactly one PASS, FAIL or SKIP line by now; one with
+# none was dropped on the way and fails by name, so a run never reads as passed
+# with a test unrun. The list is matched by FILENAME: with an empty first file
+# (an all-copies project's full run) NR == FNR also holds for the second file.
+unrun_names="$(awk -v lf="$listed_file" '
+  FILENAME == lf { if ($0 != "") { t = $0; sub(/.*\//, "", t); sub(/\.sh$/, "", t); order[++n] = t }; next }
+  ($1=="PASS"||$1=="FAIL"||$1=="SKIP"||$1=="CACHED") { w=$2; sub(/:$/,"",w); seen[w]=1 }
+  END { for (i = 1; i <= n; i++) if (!(order[i] in seen)) print order[i] }
+' "$listed_file" "$tmp_out")"
+while IFS= read -r lname; do
+  [ -n "$lname" ] || continue
+  emit "FAIL $lname: listed but never run"
+  fail_count=$((fail_count + 1))
+done <<<"$unrun_names"
+
+# The new cache is built from scratch: one entry per current repo= line at
+# most (its latest pass), nothing for old lines or garbage.
+new_cache="$runner_tmp/test-cache.new"
+: >"$new_cache"
+cache_dirty=0
+k=0
+while [ "$k" -lt "$n_repo" ]; do
+  if [ "${repo_parsed[$k]}" -eq 1 ]; then
+    repo_path="${repo_raw[$k]}"
+  else
+    repo_path="${repo_line[$k]}"
+  fi
+  [ -z "${repo_note[$k]}" ] || emit "NOTE repo $repo_path: ${repo_note[$k]}; not cached"
+  keep_entry=""
+  if [ "${repo_left[$k]}" = 1 ]; then
+    emit "SKIP repo $repo_path: not in the pipeline's checkout; its runner runs in ./test on the laptop, at /work's commit points"
+    keep_entry="$(cache_entry_for "$cache_old" "${repo_line[$k]}")"
+  elif [ "${repo_valid[$k]}" -eq 1 ] && [ "${repo_cached[$k]}" -eq 1 ]; then
+    keep_entry="${repo_key[$k]}	${repo_line[$k]}"
+    emit "CACHED repo $repo_path (passed at ${repo_key[$k]:0:12})"
+    pass_count=$((pass_count + 1))
+  elif [ "${repo_valid[$k]}" -eq 1 ]; then
+    ji="${repo_job_idx[$k]}"
+    record_result "repo $repo_path" "${statuses[$ji]}" "${elapsed_secs[$ji]}" "$runner_tmp/job_$ji.log" repo "$k"
+    if [ "${statuses[$ji]}" -eq 0 ] && [ "${repo_nocache[$k]}" -eq 0 ]; then
+      keep_entry="${repo_key[$k]}	${repo_line[$k]}"
+    fi
+    cache_dirty=1
+  else
+    reason_log="$runner_tmp/repo_reason_$k.log"
+    printf '%s\n' "repo $repo_path: ${repo_reason[$k]}" >"$reason_log"
+    record_result "repo $repo_path" 1 0 "$reason_log" none
+    # a repo that could not be run keeps whatever entry its line had
+    keep_entry="$(cache_entry_for "$cache_old" "${repo_line[$k]}")"
+  fi
+  if [ -n "$keep_entry" ] && [ -z "$(cache_entry_for "$new_cache" "${repo_line[$k]}")" ]; then
+    printf '%s\n' "$keep_entry" >>"$new_cache"
+  fi
+  k=$((k + 1))
+done
+
+# A run changes no declared repo's working tree (ignored files aside): tests run
+# concurrently, so a repo that differs from its state before the run fails once,
+# naming the repo and the files, never a test.
+k=0
+while [ "$k" -lt "$n_repo" ]; do
+  if [ "${repo_valid[$k]}" -eq 1 ]; then
+    state_after="$(repo_state "$(repo_abs_for "${repo_raw[$k]}")")"
+    if [ "$state_after" != "${repo_state_before[$k]}" ]; then
+      state_files="$(LC_ALL=C comm -3 <(printf '%s\n' "${repo_state_before[$k]}") <(printf '%s\n' "$state_after") | sed -e "s/^$(printf '\t')//" -e 's/^...//' -e 's/^.* -> //' | LC_ALL=C sort -u | grep . | paste -sd, - | sed 's/,/, /g' || true)"
+      emit "FAIL repo ${repo_raw[$k]}: the run changed its working tree: $state_files"
+      fail_count=$((fail_count + 1))
+    fi
+  fi
+  k=$((k + 1))
+done
+
+# The project tests' entries, "<test_key><TAB>test <path>". With the test cache
+# off (--pipeline, a checkout outside git, an invalid declared repo) every old
+# test entry is carried over unchanged. Otherwise an old entry at this run's key
+# stays unless its test ran this run, a test that passed or was cached gets one,
+# and a failure keeps none; entries at any other key are dropped.
+if [ "$test_cache_on" -eq 0 ]; then
+  awk -F'\t' 'index($2, "test ") == 1' "$cache_old" >>"$new_cache" 2>/dev/null || true
+else
+  TEST_KEY="$test_key" awk -v rf="$test_results" '
+    FILENAME == rf { split($0, f, "\t"); if (!(f[2] in st)) ord[++n] = f[2]; st[f[2]] = f[1]; next }
+    { t = index($0, "\t")
+      if (t > 0 && substr($0, 1, t - 1) == ENVIRON["TEST_KEY"] && substr($0, t + 1, 5) == "test " && !(substr($0, t + 6) in st)) print $0 }
+    END { for (i = 1; i <= n; i++) if (st[ord[i]] != "F") print ENVIRON["TEST_KEY"] "\ttest " ord[i] }
+  ' "$test_results" "$cache_old" >>"$new_cache" 2>/dev/null || true
+  [ "$(grep -c '^[PF]' "$test_results" || true)" -eq 0 ] || cache_dirty=1
+fi
+
+# The runner's entries, "<test_key><TAB>runner-all" (a passing full run) and
+# "<test_key><TAB>runner <file>" (each file of a passing selected run). With the
+# test cache off, every old runner entry is carried over unchanged. Otherwise
+# old entries at this key stay, a pass adds its own, and a failing runner run
+# keeps none (a failure is not tied to a file); entries at any other key are
+# dropped.
+if [ "$test_cache_on" -eq 0 ]; then
+  awk -F'\t' 'index($2, "runner") == 1' "$cache_old" >>"$new_cache" 2>/dev/null || true
+else
+  if [ "$runner_outcome" != fail ]; then
+    TEST_KEY="$test_key" awk -v pf="$runner_pass_lines" '
+      FILENAME == pf { if ($0 != "") { add[$0] = 1; ord[++n] = $0 }; next }
+      { t = index($0, "\t")
+        if (t > 0 && substr($0, 1, t - 1) == ENVIRON["TEST_KEY"] && substr($0, t + 1, 6) == "runner" && !(substr($0, t + 1) in add)) print $0 }
+      END { for (i = 1; i <= n; i++) print ENVIRON["TEST_KEY"] "\t" ord[i] }
+    ' "$runner_pass_lines" "$cache_old" >>"$new_cache" 2>/dev/null || true
+  fi
+  [ "$runner_outcome" = none ] || cache_dirty=1
+fi
+
+# Atomic cache write (temp + mv), under the lock.
+if [ "$cache_dirty" -eq 1 ]; then
+  if [ ! -d "$cache_file" ] && cp "$new_cache" "$cache_file.tmp.$$" 2>/dev/null && mv "$cache_file.tmp.$$" "$cache_file" 2>/dev/null; then
+    :
+  else
+    rm -f "$cache_file.tmp.$$"
+  fi
+fi
+
+# --- failing lines: the names of what failed, read (never guessed) from a
+# results file written during the run, a TAP "not ok" line, gier's own FAIL
+# line or a lib-infra.sh failure line; at most five, the rest counted ---
+results_py="$runner_tmp/read_results.py"
+cat >"$results_py" <<'PYEOF'
+import re, sys
+try:
+    data = open(sys.argv[1], "rb").read().decode("utf-8", "replace")
+except Exception:
+    print("none")
+    sys.exit(0)
+lines = data.splitlines()
+first = ""
+for l in lines:
+    if l.strip():
+        first = l.strip()
+        break
+names = []
+if re.match(r"(TAP version|1\.\.[0-9]+|ok\b|not ok\b)", first):
+    print("tap")
+    for l in lines:
+        m = re.match(r"not ok\s+[0-9]+\s*(?:-\s*)?(.*)$", l)
+        if m and m.group(1).strip():
+            names.append(m.group(1).strip())
+elif first.startswith("<"):
+    import xml.etree.ElementTree as ET
+    try:
+        root = ET.fromstring(data.encode("utf-8"))
+    except Exception:
+        print("none")
+        sys.exit(0)
+    if root.tag.split("}")[-1] not in ("testsuites", "testsuite"):
+        print("none")
+        sys.exit(0)
+    print("junit")
+    for tc in root.iter():
+        if tc.tag.split("}")[-1] != "testcase":
+            continue
+        if any(c.tag.split("}")[-1] in ("failure", "error") for c in tc):
+            n = tc.get("name") or ""
+            c = tc.get("classname")
+            if n:
+                names.append((c + "." + n) if c else n)
+else:
+    print("none")
+    sys.exit(0)
+seen = set()
+for n in names:
+    if n not in seen:
+        seen.add(n)
+        print(n)
+PYEOF
+
+# log_names <kind> <log> <name> <never-printed numbers>: names from an entry's own output, one per line, each
+# once: TAP "not ok" descriptions, else gier FAIL lines (a runner or repo); the
+# lib-infra.sh failure lines (a project test).
+log_names() {
+  case "$1" in
+    test)
+      local ln_unprinted="$4"
+      [ -z "$ln_unprinted" ] || printf 'checks that never printed: %s\n' "$ln_unprinted"
+      # A kubeconform that stops reading breaks the render's pipe: the render's
+      # "not YAML" line after a BrokenPipeError is that echo, not a failure of its own.
+      local ln_text
+      failed_check_names "$2"
+      ln_text="$(cat "$2")"
+      if grep -q 'BrokenPipeError' <<<"$ln_text"; then
+        ln_text="$(grep -v '^infra_render: .*: the render is not YAML$' <<<"$ln_text" || true)"
+      fi
+      sed -nE -e 's/^infra_render: ([^ ]+) ([^ :]+): .*$/\1 \2/p' -e 's/^infra_kubeconform: ([^ ]+) .*$/kubeconform \1/p' <<<"$ln_text" | awk 'NF && !seen[$0]++'
+      ;;
+    *)
+      local ln_tap
+      ln_tap="$(sed -nE 's/^not ok[[:space:]]+[0-9]+[[:space:]]*(-[[:space:]]*)?(.*)$/\2/p' "$2" | awk 'NF && !seen[$0]++')"
+      if [ -n "$ln_tap" ]; then
+        printf '%s\n' "$ln_tap"
+      else
+        sed -nE 's/^FAIL (.+) \([0-9]+s\)$/\1/p' "$2" | awk 'NF && !seen[$0]++'
+      fi
+      ;;
+  esac
+}
+
+i=0
+while [ "$i" -lt "${#fail_name[@]}" ]; do
+  fn="${fail_name[$i]}" fk="${fail_kind[$i]}" fl="${fail_log[$i]}"
+  fnames=""
+  freason=""
+  fres=""
+  if [ "$fk" = repo ]; then
+    fk_idx="${fail_repo_k[$i]}"
+    while IFS= read -r fopt; do
+      case "$fopt" in results=*) fres="${fopt#results=}" ;; esac
+    done < <(repo_options_of "${repo_line[$fk_idx]}")
+    if [ -n "$fres" ]; then
+      fmark="$runner_tmp/start_${repo_job_idx[$fk_idx]}"
+      fabs="$(repo_abs_for "${repo_raw[$fk_idx]}")/$fres"
+      if [ ! -f "$fabs" ]; then
+        freason="missing"
+      elif [ "$fabs" -ot "$fmark" ]; then
+        freason="older than the run"
+      else
+        fres_out="$(python3 -I "$results_py" "$fabs" 2>/dev/null || echo none)"
+        if [ "$(head -n1 <<<"$fres_out")" = none ]; then
+          freason="not TAP or JUnit"
+        else
+          fnames="$(tail -n +2 <<<"$fres_out")"
+        fi
+      fi
+    fi
+  fi
+  [ -n "$fnames" ] || fnames="$(log_names "$fk" "$fl" "$fn" "${fail_unprinted[$i]}")"
+  if [ -n "$fnames" ]; then
+    fcount="$(grep -c . <<<"$fnames")"
+    fline="$(head -n5 <<<"$fnames" | paste -sd, - | sed 's/,/, /g')"
+    [ "$fcount" -le 5 ] || fline="$fline and $((fcount - 5)) more"
+    emit "failing $fn: $fline"
+  elif [ "$fk" != test ]; then
+    fline="not named; its output is under FAIL $fn in .gier/last-test"
+    [ -z "$freason" ] || fline="$fline (results=$fres $freason)"
+    emit "failing $fn: $fline"
+  fi
+  i=$((i + 1))
+done
+
+[ -z "$tree_hash_now" ] || emit "tree: $tree_hash_now"
+k=0
+while [ "$k" -lt "$n_repo" ]; do
+  h="${repo_hash[$k]}"
+  [ -z "$h" ] || emit "tree ${repo_raw[$k]}: $h"
+  k=$((k + 1))
+done
+
+[ "$selected_run" -eq 0 ] || emit "selected: $((n_tests + runner_ran)) of $full_total"
+
+emit "$pass_count passed, $fail_count failed"
+
+# The per-file lists the tree hashes above were taken of, kept for last-test --fresh (it names
+# the files that changed); a line "@ <declared path, . for the project> <tree hash>" opens each.
+{
+  if [ -n "$tree_hash_now" ] && [ -f "$runner_tmp/files.project" ]; then
+    printf '@ . %s\n' "$tree_hash_now"
+    cat "$runner_tmp/files.project"
+  fi
+  k=0
+  while [ "$k" -lt "$n_repo" ]; do
+    if [ -n "${repo_hash[$k]}" ] && [ -f "$runner_tmp/files.$k" ]; then
+      printf '@ %s %s\n' "${repo_raw[$k]}" "${repo_hash[$k]}"
+      cat "$runner_tmp/files.$k"
+    fi
+    k=$((k + 1))
+  done
+} >"$files_tmp"
+mv "$files_tmp" "$files_out"
+mv "$tmp_out" "$final_out"
+
+if [ "$fail_count" -eq 0 ]; then
+  exit 0
+else
+  exit 1
+fi
