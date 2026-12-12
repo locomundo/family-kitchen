@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# worktree-guard: a launcher; the hook runs in gier-go (go/internal/cmd/worktreeguard).
+GIER_ACTIVITY_NOTED=1 exec "$(cd "${0%/*}/.." && pwd -P)/bin/gier" worktree-guard

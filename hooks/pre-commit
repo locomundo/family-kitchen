@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# pre-commit: a launcher; the hook runs in gier-go (go/internal/cmd/precommit).
+exec "$(cd "${0%/*}/.." && pwd -P)/bin/gier" pre-commit

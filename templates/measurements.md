@@ -1,0 +1,13 @@
+# Measurements
+
+If operator minutes do not fall against how you work today, this is not working.
+
+Operator minutes are the time from starting the story to opening the merge request under `merge=mr`, or to merging it under `merge=local`, not the span between its commits.
+
+Elapsed minutes run from the story's first start (`bin/gier started <id>`: beads' `started_at` of the in_progress story, else the story branch's first commit time, else now) to the same end point, never from the latest `/work` run.
+
+Active minutes are the elapsed time leaving out every pause longer than `idle_minutes` (`.gier/config`, default 30) between two `bin/gier` calls (`bin/gier active <id>`), so a laptop that slept or a night nobody worked does not count.
+
+| story-id | elapsed-minutes | active-minutes | review-cycles-to-green | red-before-implementation (yes/no) | model |
+|---|---|---|---|---|---|
+| | | | | | |

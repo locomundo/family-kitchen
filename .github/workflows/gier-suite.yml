@@ -1,0 +1,109 @@
+# Gier's pipeline job as a reusable workflow: runs the project's whole suite
+# (./test) on bash 3.2, as a non-root user, split four ways, and fails unless
+# the summary reads "0 failed". Gier owns this file; your own workflows are
+# never edited. Switch it on with one job in a workflow of yours:
+#
+#   jobs:
+#     gier-suite:
+#       uses: ./.github/workflows/gier-suite.yml
+#
+# To override the image or the shard count, edit the container image or the
+# shard list below in this file and keep it (update skips a file you changed),
+# or copy the job into your own workflow.
+#
+# The gier-verify job below is off until a caller enables it: a revision of a
+# declared repo checked against the tests of this project that guard it
+# (bin/gier verify), for a change made outside gier's loop. A caller of its own,
+# started on a schedule or by a workflow_dispatch or repository_dispatch carrying
+# the repo and the revision, enables it, and then runs gier-verify alone:
+#
+#   jobs:
+#     gier-verify:
+#       uses: ./.github/workflows/gier-suite.yml
+#       secrets: inherit
+#       with:
+#         verify: true
+#         repo: ${{ github.event.inputs.repo }}   # a declared repo's path; empty: every one
+#         rev: ${{ github.event.inputs.rev }}     # a commit or branch of it; empty: its default branch
+#
+# A repo absent from the job is cloned from the secret GIER_REPO_URL, in which
+# <repo> stands for the repo's basename (verify never prints it). For one repo's
+# own address, add a line to the gier-verify job's env: below, for example
+#   GIER_REPO_URL_API: ${{ secrets.GIER_REPO_URL_API }}
+# (GitHub cannot pass secrets on by name pattern) and keep the file.
+name: gier-suite
+on:
+  workflow_call:
+    inputs:
+      verify:
+        type: boolean
+        default: false
+      repo:
+        type: string
+        default: ""
+      rev:
+        type: string
+        default: ""
+
+jobs:
+  gier-suite:
+    if: ${{ !inputs.verify }}
+    runs-on: ubuntu-latest
+    container:
+      image: bash:3.2.57
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      CI_NODE_INDEX: ${{ matrix.shard }}
+      CI_NODE_TOTAL: 4
+    steps:
+      # The runner's checkout action needs node inside the container.
+      - run: apk add --no-cache nodejs git python3 py3-yaml py3-pip py3-rdflib grep diffutils tar perl perl-utils jq procps openssh-keygen
+      - run: python3 -m pip install --no-cache-dir --break-system-packages pyshacl
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          ln -sf "$(command -v bash)" /bin/bash
+          git config --global --add safe.directory "$PWD"
+          git config --global init.defaultBranch main
+          bash .gier/ci/run-tests.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gier-last-test-${{ matrix.shard }}
+          path: .gier/last-test
+
+  gier-verify:
+    if: ${{ inputs.verify }}
+    runs-on: ubuntu-latest
+    container:
+      image: bash:3.2.57
+    env:
+      GIER_REPO_URL: ${{ secrets.GIER_REPO_URL }}
+      REPO: ${{ inputs.repo }}
+      REV: ${{ inputs.rev }}
+    steps:
+      - run: apk add --no-cache nodejs git python3 py3-yaml py3-pip py3-rdflib grep diffutils tar perl perl-utils jq procps openssh-keygen
+      - run: python3 -m pip install --no-cache-dir --break-system-packages pyshacl
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          ln -sf "$(command -v bash)" /bin/bash
+          git config --global --add safe.directory "$PWD"
+          git config --global init.defaultBranch main
+          repos="$REPO"
+          [ -n "$repos" ] || repos="$(bin/gier repos | cut -f4)"
+          status=0
+          for r in $repos; do
+            [ -n "$r" ] || continue
+            rc=0
+            bin/gier verify --repo "$r" ${REV:+--rev "$REV"} || rc=$?
+            # 2 says no test guards the repo (or a usage error). Among every declared
+            # repo that is nothing to check; for the repo a dispatch names it fails.
+            if [ "$rc" -ne 0 ] && { [ "$rc" -ne 2 ] || [ -n "$REPO" ]; }; then status=1; fi
+          done
+          exit "$status"

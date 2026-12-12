@@ -1,0 +1,11 @@
+developer=claude:sonnet
+review=claude:opus
+orchestrator=claude:opus
+retro=claude:haiku
+suite=local
+log=on
+runner=none
+initialised=2026-12-12T13:23:11Z
+merge=mr
+beads=1.3.4
+upkeep=kitchen-lok

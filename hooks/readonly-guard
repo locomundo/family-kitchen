@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# readonly-guard: a launcher; the hook runs in gier-go (go/internal/cmd/readonlyguard).
+GIER_ACTIVITY_NOTED=1 exec "$(cd "${0%/*}/.." && pwd -P)/bin/gier" readonly-guard

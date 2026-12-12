@@ -1,0 +1,12 @@
+# The "review" concept in the "gier" namespace, in RDF 1.1 N-Quads: one
+# statement per line -- subject, relation, object, then this concept's own
+# name as a fourth column. urn:gier names the "gier" namespace.
+#
+# How to read a line: <subject> <relation> <object> <urn:gier:review> .
+#
+# Example:
+# <urn:gier:review-verdict:pass> <urn:gier:is-a> <urn:gier:review-verdict> <urn:gier:review> .
+# In everyday words: pass is-a urn:gier:review-verdict
+<urn:gier:review-verdict:pass> <urn:gier:is-a> <urn:gier:review-verdict> <urn:gier:review> .
+<urn:gier:review-verdict:needs-work> <urn:gier:is-a> <urn:gier:review-verdict> <urn:gier:review> .
+<urn:gier:review-verdict:fail> <urn:gier:is-a> <urn:gier:review-verdict> <urn:gier:review> .

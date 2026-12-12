@@ -1,0 +1,977 @@
+#!/usr/bin/env bash
+# bin/gier is the entry: every command is gier-go's (go/cmd/gier, its commands in go/internal/cmd),
+# and this file finds it, hands every word over, no word included, and answers only when there is
+# no gier-go to ask. gier-go owns the usage text and answers a word that is no command with the usage
+# line and status 2. What this file holds:
+#   - the exit wrapper (gier_done, exit, gier_on_exit) every EXIT trap here starts with;
+#   - gier_early_go and gier_try_go: the route to gier-go (go/bin/gier-go in gier's own checkout, a
+#     rebuild first when a Go source is newer; the pinned release's through the launcher bin/gier-go
+#     in an installed project), run with GIER_ROOT set; the run ends with the status gier-go gave,
+#     whatever it is;
+#   - gier_needs_gier_go: where there is no gier-go to ask, "gier: <word> needs gier-go" (or
+#     "gier: needs gier-go" for no word) on standard error and status 1;
+#   - the hand-offs that stay shell for good, because they run before the release's gier-go is on
+#     the machine (docs/internal/go-port.md, What stays shell for good): install --from <address> and
+#     update from a project whose source= is an address, described below.
+# The commands themselves, install and update included, are documented in docs/reference.md and
+# docs/INTERNALS.md.
+#
+# bin/gier install --from <address> [--ref <ref>]   -- run in a project, fetches gier from a
+#   repository address instead of a local checkout: the newest release when --ref is omitted or
+#   latest (a ref with no refs/gier-go/<ref>, such as a branch or commit, is refused), a shallow
+#   clone of <address> at that ref into a temp dir, that clone's own install into the current
+#   project, the temp dir removed afterwards.
+# bin/gier update [--ref <ref>]   -- run in a project whose source= is an address, re-fetches that
+#   address (at --ref, or else the recorded ref) the same way and hands off to that clone's update;
+#   a source= that is a local checkout hands off to that checkout's own bin/gier update. The update
+#   itself runs in gier-go (go/internal/cmd/update).
+#
+# The manifest, <target>/.gier/manifest, is written by gier-go; the hand-off adds to it what it
+# alone knows, after the clone's own run:
+#   source=<address>   (in place of the temp clone's path)
+#   ref=<the ref asked for, or the resolved release>
+#   commit=<the full id of the commit a v-tag ref pointed to> -- the pin: update refuses the tag
+#           when it now points elsewhere; a branch ref records none
+#   gier-go-<os>-<arch>=<sha256>, one per platform, the release's binaries' checksums.
+# A v-tag is checked with git verify-tag before anything is written (release_verify, gier-d6r.3): against the
+# project's .gier/allowed_signers, or, with none recorded, against the key that signed the tag, which is then recorded.
+#
+# The hand-off passes GIER_HANDOFF_SOURCE (the address), GIER_HANDOFF_REF (the ref just resolved),
+# GIER_HANDOFF_COMMIT, GIER_HANDOFF_CLONE (the clone's own root) and GIER_HANDOFF_GOSUMS (the
+# checksum lines) to the clone's own run; the clone honours the first two only when
+# GIER_HANDOFF_CLONE names its own root, so a plain update run by hand never has its source=
+# redirected, and a no-op update leaves the manifest byte-identical.
+#
+# Exit codes:
+#   0 - completed with nothing skipped
+#   1 - refused, or a hard error (missing manifest, an address with no release, a tag that moved)
+#   2 - usage error (missing/unknown verb; gier-go prints the usage line)
+#   3 - completed, but something was skipped or a manual step is required (gier-go's)
+#
+# Requires: bash 3.2, git, coreutils, and either `shasum -a 256` or `sha256sum`.
+#
+# The fixed, complete list of the identifiers gier status prints for a project, an epic and a story
+# is kept on one machine-readable line, which tests and /status read to check for drift
+# (go/internal/storystate holds the rule that derives a story's state):
+# status-states: no-epic epic-no-stories active done deferred epic-file-missing story-no-spec spec-no-criteria spec-no-test test-not-red red-not-green green-refactor-pending awaiting-review mr-open waiting merged-log-missing
+
+set -euo pipefail
+
+# Exit status under an EXIT trap (gier-pst.84). On bash 3.2 a run that dies
+# under set -e or set -u, with an EXIT trap set, reads $? as 0 inside the trap
+# and exits 0. So no trap trusts $?: `exit` is wrapped to mark the run
+# finished, the script's last line marks a fall off the end the same way, and
+# gier_on_exit runs its command, then exits 1 when the status is 0 and the
+# run never finished. An explicit `exit N` keeps N.
+gier_finished=0
+gier_done() { gier_finished=1; }
+exit() { local s=$?; gier_finished=1; builtin exit "${1:-$s}"; }
+# gier_on_exit <command...>: every EXIT trap in this file starts with it.
+gier_on_exit() {
+  local s=$?
+  "$@" || true
+  if [ "$s" -eq 0 ] && [ "$gier_finished" -ne 1 ]; then s=1; fi
+  builtin exit "$s"
+}
+
+# gier_handoff_old_release <root> <args...>: the release an install hand-off from a bin/gier of
+# before gier-wkh.140 is running in. That bin/gier starts the clone's bin/gier install with no
+# GIER_HANDOFF_* variables, so the clone reads its release from its own git. On success it sets
+# gier_old_src (the clone's origin, the address) and gier_old_ref (the v-tag HEAD is) and returns 0.
+# It returns 1, setting nothing, unless the run has no --from, the root holds no .gier/manifest but
+# holds the launcher bin/gier-go, lies under the temp folder (${TMPDIR:-/tmp}, both after pwd -P,
+# where clone_addr_at_ref puts its clone: a developer's own checkout never matches) and HEAD is a
+# v-tag with an origin. Builtins, and git once the cheap checks pass.
+gier_handoff_old_release() {
+  local ho_top="$1" ho_tmp ho_tag ho_arg
+  shift
+  gier_old_src=""
+  gier_old_ref=""
+  for ho_arg in "$@"; do
+    [ "$ho_arg" != --from ] || return 1
+  done
+  [ ! -f "$ho_top/.gier/manifest" ] && [ -f "$ho_top/bin/gier-go" ] || return 1
+  ho_tmp="$(cd "${TMPDIR:-/tmp}" 2>/dev/null && pwd -P || true)"
+  [ -n "$ho_tmp" ] || return 1
+  case "$ho_top" in "${ho_tmp%/}"/*) ;; *) return 1 ;; esac
+  ho_tag="$(git -C "$ho_top" describe --tags --exact-match HEAD 2>/dev/null || true)"
+  case "$ho_tag" in v[0-9]*) ;; *) return 1 ;; esac
+  ho_tmp="$(git -C "$ho_top" config --get remote.origin.url 2>/dev/null || true)"
+  [ -n "$ho_tmp" ] || return 1
+  gier_old_src="$ho_tmp"
+  gier_old_ref="$ho_tag"
+}
+
+# gier_go_stale <go-dir> <binary>: prints one *.go file or go.mod under <go-dir> newer than
+# <binary>, nothing when none is (the freshness check of gier_early_go, gier_try_go and
+# gier_handoff_go; tools/gier-go-fresh.sh writes the same find, being POSIX sh with no bin/gier).
+# <go-dir>/bin and every folder named testdata are left out: the go tool never builds a testdata
+# folder. One find start; always returns 0.
+gier_go_stale() {
+  find "$1" \( -path "$1/bin" -o \( -type d -name testdata \) \) -prune -o -type f \( -name '*.go' -o -name go.mod \) -newer "$2" -print -quit 2>/dev/null || true
+}
+
+# gier_go_rebuild <top> <go-dir> <binary>: gier's own checkout found <binary> stale. With go on PATH
+# (command -v, a builtin) it runs tools/gier-go-fresh.sh, whose output it discards, and returns 0
+# when one more find (gier_go_stale) then finds the binary fresh. Otherwise it returns 1 having set
+# gier_stale_why to the one-line reason, which the needs-gier-go answers (gier_needs_gier_go) append;
+# the stale binary is never started. The rebuilt run prints nothing about the rebuild.
+gier_stale_why=""
+gier_go_rebuild() {
+  local gr_why="go/bin/gier-go is older than the Go sources"
+  if ! command -v go >/dev/null 2>&1; then
+    gier_stale_why="$gr_why and go is not on PATH to rebuild it"
+    return 1
+  fi
+  if [ -f "$1/tools/gier-go-fresh.sh" ]; then
+    sh "$1/tools/gier-go-fresh.sh" >/dev/null 2>&1 || true
+    [ -n "$(gier_go_stale "$2" "$3")" ] || return 0
+  fi
+  gier_stale_why="$gr_why and its rebuild failed; run go build -o bin/gier-go ./cmd/gier in go/ to see why"
+  return 1
+}
+
+# gier_needs_gier_go <words>: the answer for any word, no word (no argument) included, when there
+# is no gier-go to ask: one stderr line, exit 1. Where gier-go was found stale and not rebuilt it
+# adds why.
+gier_needs_gier_go() {
+  if [ -n "$gier_stale_why" ]; then
+    echo "gier: ${1:+$1 }needs gier-go: $gier_stale_why" >&2
+  else
+    echo "gier: ${1:+$1 }needs gier-go" >&2
+  fi
+  exit 1
+}
+
+# gier_handoff_go <args...>: install's and update's hand-off route, run before anything else in
+# gier_try_go. In the hand-off's own release clone (no .gier/manifest, root equal to
+# GIER_HANDOFF_CLONE, no fresh go/bin/gier-go) it runs the cached gier-go-<os>-<arch> of
+# GIER_HANDOFF_REF with this run's arguments and stdio, after one checksum check against this
+# machine's line of GIER_HANDOFF_GOSUMS. A hand-off from an installed bin/gier that passed no
+# checksums (one from before gier-wkh.10) to a v-tag whose clone holds bin/gier-go fetches the
+# release's binaries itself (gier_go_pin_fetch from GIER_HANDOFF_SOURCE; a failed fetch is silent and
+# means bash) and passes the pin lines on. An install hand-off from a bin/gier that passed no
+# variables at all (before gier-wkh.140) reads the address and the tag from the clone's own git
+# (gier_handoff_old_release) and goes the same way. A binary that does not match is removed from the
+# cache and never run (one line, exit 1). It returns when there is nothing to run (no binary in the
+# cache, variables set by hand, not the clone) or the binary answers 99; any other status ends this
+# run. Builtins only, but the one checksum start (the old release's git and fetch aside).
+gier_handoff_go() {
+  local hg_self hg_top hg_go hg_stale hg_os hg_arch hg_plat hg_sums hg_line hg_want="" hg_bin hg_sum hg_rc=0
+  local hg_src="${GIER_HANDOFF_SOURCE:-}" hg_ref="${GIER_HANDOFF_REF:-}" hg_clone="${GIER_HANDOFF_CLONE:-}"
+  case "$0" in */*) hg_self="${0%/*}" ;; *) hg_self="." ;; esac
+  hg_top="$(cd "$hg_self/.." 2>/dev/null && pwd -P || true)"
+  [ -n "$hg_top" ] || return 0
+  if [ -z "$hg_clone" ] && [ "$1" = install ]; then
+    gier_handoff_old_release "$hg_top" "$@" || return 0
+    hg_src="$gier_old_src"
+    hg_ref="$gier_old_ref"
+    hg_clone="$hg_top"
+  fi
+  [ -n "$hg_clone" ] && [ -n "$hg_src" ] && [ -n "$hg_ref" ] || return 0
+  case "$hg_ref" in v[0-9]*) ;; *) return 0 ;; esac
+  case "$hg_ref" in */*|*..*) return 0 ;; esac
+  [ "$hg_top" = "$hg_clone" ] || return 0
+  [ ! -f "$hg_top/.gier/manifest" ] || return 0
+  hg_go="$hg_top/go"
+  if [ -x "$hg_go/bin/gier-go" ]; then
+    hg_stale="$(gier_go_stale "$hg_go" "$hg_go/bin/gier-go")"
+    [ -n "$hg_stale" ] || return 0
+  fi
+  case "${OSTYPE:-}" in darwin*) hg_os=darwin ;; linux*) hg_os=linux ;; *) hg_os="$(uname -s | tr 'A-Z' 'a-z')" ;; esac
+  case "${HOSTTYPE:-}" in x86_64|amd64) hg_arch=amd64 ;; arm64|aarch64) hg_arch=arm64 ;; *) hg_arch="$(uname -m)"; [ "$hg_arch" != x86_64 ] || hg_arch=amd64; [ "$hg_arch" != aarch64 ] || hg_arch=arm64 ;; esac
+  hg_plat="gier-go-$hg_os-$hg_arch"
+  hg_sums="${GIER_HANDOFF_GOSUMS:-}"
+  if [ -z "$hg_sums" ]; then
+    [ -f "$hg_top/bin/gier-go" ] || return 0
+    gier_go_pin_fetch "$hg_src" "$hg_ref" 2>/dev/null || return 0
+    hg_sums="$gier_go_pin_lines"
+  fi
+  while IFS= read -r hg_line || [ -n "$hg_line" ]; do
+    case "$hg_line" in "$hg_plat="*) hg_want="${hg_line#*=}"; break ;; esac
+  done <<<"$hg_sums"
+  [ -n "$hg_want" ] || return 0
+  hg_bin="${GIER_GO_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/gier/gier-go}/$hg_ref/$hg_plat"
+  [ -f "$hg_bin" ] || return 0
+  hg_sum="$(sha256_of "$hg_bin" 2>/dev/null || true)"
+  if [ "$hg_sum" != "$hg_want" ]; then
+    rm -f "$hg_bin"
+    echo "gier: $hg_bin does not match its checksum in GIER_HANDOFF_GOSUMS; removed it from the cache" >&2
+    exit 1
+  fi
+  [ -x "$hg_bin" ] || chmod +x "$hg_bin" 2>/dev/null || return 0
+  GIER_ROOT="$hg_top" GIER_HANDOFF_GOSUMS="$hg_sums" "$hg_bin" "$@" || hg_rc=$?
+  [ "$hg_rc" -eq 99 ] || exit "$hg_rc"
+  return 0
+}
+
+# gier_try_go [verb [args...]]: hands the run to gier-go, before any bash runs, with this run's
+# stdin, stdout and stderr: the verb and its arguments as typed, or no argument at all for a run
+# with no word. Every start of gier-go carries GIER_ROOT, the pwd -P of the project holding this
+# bin/gier, set on that start only (a GIER_ROOT already set is overwritten). gier-go answers every
+# word, a word that is no command and no word at all included, so this run ends with the status it
+# gave, whatever it is (126 and 127, a binary that cannot start, too). It returns only when there is
+# no gier-go to ask.
+# In gier's own checkout gier-go is go/bin/gier-go, beside this bin/gier: the binary missing or
+# not executable means there is none; one find over go/ (gier_go_stale) finding a *.go file or
+# go.mod newer than it means a rebuild first (gier_go_rebuild), and none when that fails. Only
+# builtins run until the binary is known to be there and fresh. Any other verb has already asked it
+# before the parse (gier_early_go), so in gier's checkout this route serves install, update and
+# uninstall.
+# In an installed project (it holds .gier/manifest) the asked gier-go is the pinned release's,
+# through the launcher bin/gier-go: update never asks; every other word asks, and the launcher
+# fetches the binary it needs or refuses.
+gier_try_looked=""
+gier_try_go() {
+  local self_dir top go_dir go_bin go_stale rc=0 gt_arg
+  # install's and update's hand-off route comes first.
+  if [ "${1:-}" = update ] || [ "${1:-}" = install ]; then gier_handoff_go "$@"; fi
+  # install --from keeps its bash hand-off (it runs before the release's binary is on the machine);
+  # every other install is gier-go's.
+  if [ "${1:-}" = install ]; then
+    for gt_arg in "$@"; do [ "$gt_arg" != --from ] || return 0; done
+  fi
+  # gier's own checkout was asked before the parse (gier_early_go): once only, so a stale or
+  # missing binary goes to the answer without a second find or a second start.
+  [ -z "$gier_early_asked" ] || { gier_try_looked=1; return 0; }
+  case "$0" in */*) self_dir="${0%/*}" ;; *) self_dir="." ;; esac
+  top="$(cd "$self_dir/.." 2>/dev/null && pwd -P || true)"
+  [ -n "$top" ] || return 0
+  if [ -f "$top/.gier/manifest" ]; then
+    case "${1:-}" in update) return 0 ;; esac
+    gier_try_looked=1
+    [ -x "$top/bin/gier-go" ] || return 0
+    GIER_ROOT="$top" "$top/bin/gier-go" "$@" || rc=$?
+    exit "$rc"
+  fi
+  go_dir="$top/go"
+  go_bin="$go_dir/bin/gier-go"
+  gier_try_looked=1
+  [ -x "$go_bin" ] || return 0
+  go_stale="$(gier_go_stale "$go_dir" "$go_bin")"
+  [ -z "$go_stale" ] || gier_go_rebuild "$top" "$go_dir" "$go_bin" || return 0
+  GIER_ROOT="$top" "$go_bin" "$@" || rc=$?
+  exit "$rc"
+}
+
+# gier_early_go [verb [args...]]: gier_try_go's route in gier's own checkout, run before bash reads
+# the rest of this file (the hand-offs below). It does nothing, setting nothing, for install,
+# update, uninstall (remove, delete), and in an installed project (a .gier/manifest at the root:
+# that route stays after the parse). Otherwise it runs the go/bin/gier-go beside this file when one
+# find over go/ (testdata folders left out, as the build never reads them) finds no *.go file or
+# go.mod newer than it, with GIER_ROOT set on that start only and this run's stdio, and ends the
+# run with its status. A stale binary is rebuilt first (gier_go_rebuild: go on PATH,
+# tools/gier-go-fresh.sh, one more find).
+# gier_early_asked=1 tells gier_try_go this was done, so gier-go starts at most once and a fresh
+# binary costs one find; it returns only when there is no gier-go to ask.
+gier_early_asked=""
+gier_early_go() {
+  local ge_self ge_top ge_go ge_bin ge_stale ge_rc=0
+  case "${1:-}" in install|update|uninstall|remove|delete) return 0 ;; esac
+  case "$0" in */*) ge_self="${0%/*}" ;; *) ge_self="." ;; esac
+  ge_top="$(cd "$ge_self/.." 2>/dev/null && pwd -P || true)"
+  [ -n "$ge_top" ] || return 0
+  [ ! -f "$ge_top/.gier/manifest" ] || return 0
+  gier_early_asked=1
+  ge_go="$ge_top/go"
+  ge_bin="$ge_go/bin/gier-go"
+  [ -x "$ge_bin" ] || return 0
+  ge_stale="$(gier_go_stale "$ge_go" "$ge_bin")"
+  [ -z "$ge_stale" ] || gier_go_rebuild "$ge_top" "$ge_go" "$ge_bin" || return 0
+  GIER_ROOT="$ge_top" "$ge_bin" "$@" || ge_rc=$?
+  exit "$ge_rc"
+}
+
+verb="${1:-}"
+gier_early_go "$@"
+
+# sha256_many <file>...: one shasum (or sha256sum) start for any number of
+# files; prints "<sha>  <file>" per file. The reason update starts
+# a fixed few programs, not two per managed file (gier-9bq.30).
+sha256_many() {
+  [ "$#" -gt 0 ] || return 0
+  if command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$@"
+  else
+    sha256sum "$@"
+  fi
+}
+
+# sha256_of <file>: the file's sha256 on one line.
+sha256_of() {
+  local so
+  so="$(sha256_many "$1")" || return 1
+  printf '%s\n' "${so:0:64}"
+}
+
+# gier_key <string> sets gk_name to an identifier standing for the string, so
+# a lookup is one variable read with no program started (bash 3.2 has no
+# associative arrays, and searching a long string is slower than a program).
+# '_' is the escape: _ / . - : and space become _u _s _d _h _c _w, so two
+# strings never share a name. Any other character returns 1 (the caller then
+# does it the slow way).
+gk_name=""
+gier_key() {
+  local gk="$1"
+  gk="${gk//_/_u}"
+  gk="${gk//\//_s}"
+  gk="${gk//./_d}"
+  gk="${gk//-/_h}"
+  gk="${gk//:/_c}"
+  gk="${gk// /_w}"
+  case "$gk" in
+    *[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_]*) gk_name=""; return 1 ;;
+  esac
+  gk_name="$gk"
+}
+
+# sha_get <file> sets sha_val to the file's sha256 (gier_go_pin_fetch calls it).
+sha_val=""
+sha_get() {
+  local sg_ref
+  sha_val=""
+  if gier_key "$1"; then
+    sg_ref="shav_$gk_name"
+    if [ -n "${!sg_ref+x}" ]; then
+      sha_val="${!sg_ref}"
+      return 0
+    fi
+  fi
+  sha_val="$(sha256_of "$1")"
+}
+
+# gier_go_pin_fetch <address> <tag>: install and update's one fetch of a release's gier-go
+# binaries. Fetches refs/gier-go/<tag> from the address, reads SHA256SUMS, sets
+# gier_go_pin_lines to one gier-go-<os>-<arch>=<sha256> line per platform, and puts this machine's
+# binary, checked against its checksum, in the cache the launcher bin/gier-go reads
+# (${GIER_GO_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/gier/gier-go}/<tag>/gier-go-<os>-<arch>).
+# On any failure prints one line naming the address and the tag and returns 1, with nothing cached.
+gier_go_pin_fetch() {
+  local gp_addr="$1" gp_tag="$2" gp_dir gp_sums gp_p gp_sha gp_os gp_arch gp_plat gp_cache gp_tmp gp_why=""
+  gier_go_pin_lines=""
+  gp_dir="$(mktemp -d)"
+  if ! git init -q --bare "$gp_dir" >/dev/null 2>&1 \
+    || ! git -C "$gp_dir" fetch -q "$gp_addr" "refs/gier-go/$gp_tag" >/dev/null 2>&1; then
+    rm -rf "$gp_dir"
+    echo "gier: $gp_addr has no refs/gier-go/$gp_tag, so no gier-go binaries are published for $gp_tag; nothing changed" >&2
+    return 1
+  fi
+  gp_sums="$(git -C "$gp_dir" cat-file blob FETCH_HEAD:SHA256SUMS 2>/dev/null || true)"
+  for gp_p in gier-go-linux-amd64 gier-go-linux-arm64 gier-go-darwin-amd64 gier-go-darwin-arm64; do
+    gp_sha="$(printf '%s\n' "$gp_sums" | awk -v n="$gp_p" '$2 == n && $1 ~ /^[0-9a-f]+$/ && length($1) == 64 {print $1; exit}')"
+    if [ -z "$gp_sha" ]; then gp_why="SHA256SUMS has no checksum for $gp_p"; break; fi
+    gier_go_pin_lines="${gier_go_pin_lines:+$gier_go_pin_lines
+}$gp_p=$gp_sha"
+  done
+  if [ -z "$gp_why" ]; then
+    case "${OSTYPE:-}" in darwin*) gp_os=darwin ;; linux*) gp_os=linux ;; *) gp_os="$(uname -s | tr 'A-Z' 'a-z')" ;; esac
+    case "${HOSTTYPE:-}" in x86_64|amd64) gp_arch=amd64 ;; arm64|aarch64) gp_arch=arm64 ;; *) gp_arch="$(uname -m)"; [ "$gp_arch" != x86_64 ] || gp_arch=amd64; [ "$gp_arch" != aarch64 ] || gp_arch=arm64 ;; esac
+    gp_plat="gier-go-$gp_os-$gp_arch"
+    gp_sha="$(printf '%s\n' "$gier_go_pin_lines" | sed -n "s/^$gp_plat=//p")"
+    if [ -n "$gp_sha" ]; then
+      gp_cache="${GIER_GO_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/gier/gier-go}/$gp_tag"
+      gp_tmp="$gp_cache/.install.$$"
+      if mkdir -p "$gp_cache" 2>/dev/null && git -C "$gp_dir" cat-file blob "FETCH_HEAD:$gp_plat" >"$gp_tmp" 2>/dev/null; then
+        sha_get "$gp_tmp"
+        if [ "$sha_val" = "$gp_sha" ]; then
+          chmod +x "$gp_tmp" && mv -f "$gp_tmp" "$gp_cache/$gp_plat" || gp_why="cannot put $gp_plat in the cache $gp_cache"
+        else
+          gp_why="$gp_plat does not match its checksum in SHA256SUMS"
+        fi
+      else
+        gp_why="cannot read $gp_plat or the cache $gp_cache"
+      fi
+      rm -f "$gp_tmp"
+    fi
+  fi
+  rm -rf "$gp_dir"
+  if [ -n "$gp_why" ]; then
+    gier_go_pin_lines=""
+    echo "gier: refs/gier-go/$gp_tag at $gp_addr is unusable ($gp_why); nothing changed" >&2
+    return 1
+  fi
+}
+
+# --- args ---
+
+# The verb was read at the top of the file, before the command functions (gier_early_go).
+# gier-go answers first, for every word and for no word; this run returns from it only when there is
+# no gier-go to ask.
+gier_try_go "$@"
+[ "$#" -eq 0 ] || shift
+
+# install and update are handled below this case; every other word is gier-go's, and with no gier-go
+# to ask the answer is "needs gier-go". know and retro are named with their subcommand.
+case "$verb" in
+  install) ;;
+  update) ;;
+  know|retro) gier_needs_gier_go "$verb${1:+ $1}" ;;
+  *) gier_needs_gier_go "$verb" ;;
+esac
+
+# self_root/self_is_source/self_has_tree: is the running bin/gier the
+# source checkout's own copy, an installed target's copy, or a lone
+# bin/gier with none of the rest of the tree next to it? An installed
+# target always carries .gier/manifest (written by install/update); the
+# source checkout never does. A real source checkout also always carries
+# templates/ and hooks/ next to bin/ (part of the managed set itself);
+# a hand-copied lone bin/gier (e.g. the bootstrap, before install --from
+# runs) carries neither. install only makes sense from a source checkout,
+# except install --from <address>, which works from any of the three (it
+# clones a real source checkout into a temp dir and hands off to it).
+self_root="$(cd "$(dirname "$0")/.." && pwd -P)"
+self_is_source=1
+[ -f "$self_root/.gier/manifest" ] && self_is_source=0
+self_has_tree=0
+[ -d "$self_root/templates" ] && [ -d "$self_root/hooks" ] && self_has_tree=1
+
+target=""
+force=0
+from_addr=""
+ref_arg=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --force) force=1; shift ;;
+    --from)
+      if [ "$#" -ge 2 ]; then from_addr="$2"; shift 2; else from_addr=""; shift; fi
+      ;;
+    --ref)
+      if [ "$#" -ge 2 ]; then ref_arg="$2"; shift 2; else ref_arg=""; shift; fi
+      ;;
+    *)
+      if [ -z "$target" ]; then
+        target="$1"
+      fi
+      shift
+      ;;
+  esac
+done
+
+# --from, when it names an existing local path, is recorded on the
+# manifest in its absolute (pwd -P) form, not as typed: a relative address
+# is only meaningful relative to the cwd at install time, but the manifest
+# is later read from arbitrary cwds (a subdirectory, or an explicit target
+# given from elsewhere), and the local-path-vs-address check in the update
+# hand-off below runs against whatever the cwd happens to be then. A
+# non-path address (a URL, an scp-style git@host:path) is recorded as
+# given -- it has no cwd-relative meaning to begin with.
+if [ -n "$from_addr" ] && [ -d "$from_addr" ]; then
+  from_addr="$(cd "$from_addr" && pwd -P)"
+fi
+
+if [ "$verb" = "install" ] && [ -z "$from_addr" ] && { [ "$self_is_source" -eq 0 ] || [ "$self_has_tree" -eq 0 ]; }; then
+  echo "gier: install runs from a gier checkout, not an installed project or a lone bin/gier; use install --from <address>" >&2
+  exit 1
+fi
+
+if [ -z "$target" ] && [ "$self_is_source" -eq 0 ]; then
+  case "$verb" in
+    # No explicit target: an installed copy determines the project from the
+    # working tree, the same way `status` finds its root.
+    update|uninstall) target="$(git rev-parse --show-toplevel 2>/dev/null || true)" ;;
+  esac
+fi
+if [ -z "$target" ] && [ "$verb" = "install" ] && [ -n "$from_addr" ]; then
+  # install --from <address>: no explicit target means the project holding
+  # the working directory, the same way update/uninstall find theirs above.
+  target="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+fi
+if [ -z "$target" ] && [ "$self_is_source" -eq 1 ] && [ -n "${GIER_STANDING_IN:-}" ]; then
+  # Transitional: a project installed by an old shim exports
+  # GIER_STANDING_IN and execs the source's bin/gier directly. Fall
+  # back to it here so such a shim install still updates/uninstalls.
+  case "$verb" in
+    update|uninstall) target="$GIER_STANDING_IN" ;;
+  esac
+fi
+if [ -z "$target" ]; then
+  # No target: the answer is the usage line, which only gier-go holds. A run that never looked for
+  # gier-go asks it with no word (it prints the usage and exits 2); with none to ask, or after a look
+  # that found none, the answer is the one line.
+  [ -n "$gier_try_looked" ] || gier_try_go
+  gier_needs_gier_go "$verb"
+fi
+
+if [ ! -d "$target" ]; then
+  echo "gier: target '$target' not found" >&2
+  exit 1
+fi
+
+target="$(cd "$target" && pwd -P)"
+
+git -C "$target" rev-parse --show-toplevel >/dev/null 2>&1 || { echo "gier: $target is not a git repository" >&2; exit 1; }
+
+# rewrite_manifest_source_ref: after a clone-and-hand-off install/update,
+# the manifest's source= line names the temporary clone dir, not the
+# address it came from; ref= (which the old parser ignores -- it only
+# ever reads by matching a fixed-format sha line or the '^source=' line,
+# never by counting header lines) is added right after it. Any existing
+# ref= line (e.g. left over from a plain update's freshly-built manifest,
+# which never writes one) is dropped first so exactly one is written. A
+# v-tag ref also gets a commit= line (the tag's commit, never the tag
+# object), dropped first the same way.
+rewrite_manifest_source_ref() {
+  # $1 = manifest path, $2 = address, $3 = ref, $4 = commit (optional: the
+  # full id a v-tag ref points to; a branch ref passes none and no commit=
+  # line is written, any old one dropped), $5 = the gier-go pin lines
+  # (optional: gier-go-<os>-<arch>=<sha256>, one per line, written after
+  # commit=; none drops any old ones)
+  local mf="$1" addr="$2" ref="$3" commit="${4:-}" tmp
+  [ -f "$mf" ] || return 0
+  tmp="$(mktemp)"
+  GIER_PIN_LINES="${5:-}" awk -v addr="$addr" -v ref="$ref" -v commit="$commit" '
+    /^ref=/ { next }
+    /^commit=/ { next }
+    /^gier-go-[a-z]+-[a-z0-9]+=/ { next }
+    /^source=/ {
+      print "source=" addr; print "ref=" ref
+      if (commit != "") print "commit=" commit
+      if (ENVIRON["GIER_PIN_LINES"] != "") print ENVIRON["GIER_PIN_LINES"]
+      next
+    }
+    { print }
+  ' "$mf" > "$tmp" && mv "$tmp" "$mf"
+}
+
+# release_list <address>: the one git ls-remote of an install or update hand-off, over the
+# address's v-tags and refs/gier-go/v* refs (git ls-remote --tags does not list refs/gier-go/*).
+# Sets rl_out to its output; when git fails prints one "cannot fetch" line ending
+# ": git: <git's last fatal: stderr line, else its last non-empty one>" (omitted when git printed
+# nothing) and returns 1.
+release_list() {
+  local rl_addr="$1" rl_err rl_msg
+  rl_err="$(mktemp)"
+  if ! rl_out="$(git ls-remote "$rl_addr" 'refs/tags/v*' 'refs/gier-go/v*' 2>"$rl_err")"; then
+    rl_msg="$(grep '^fatal:' "$rl_err" | tail -n 1 || true)"
+    [ -n "$rl_msg" ] || rl_msg="$(grep -v '^[[:space:]]*$' "$rl_err" | tail -n 1 || true)"
+    rm -f "$rl_err"
+    echo "gier: cannot fetch $rl_addr${rl_msg:+: git: $rl_msg}" >&2
+    return 1
+  fi
+  rm -f "$rl_err"
+}
+
+# release_has_bins <tag>: does the listing in rl_out hold refs/gier-go/<tag>?
+release_has_bins() {
+  case "$rl_out" in
+    *$'\t'"refs/gier-go/$1"$'\n'*|*$'\t'"refs/gier-go/$1") return 0 ;;
+  esac
+  return 1
+}
+
+# release_is_tag <ref>: is <ref> a vX.Y.Z tag (three dot-separated numbers) that the listing in
+# rl_out holds as refs/tags/<ref>?
+release_is_tag() {
+  case "$1" in
+    v*[!0-9.]*|v|v.*|v*.|v*..*|v*.*.*.*) return 1 ;;
+    v*.*.*) ;;
+    *) return 1 ;;
+  esac
+  case "$rl_out" in
+    *$'\t'"refs/tags/$1"$'\n'*|*$'\t'"refs/tags/$1") return 0 ;;
+  esac
+  return 1
+}
+
+# release_newest: sets rl_newest to the newest vX.Y.Z tag (three dot-separated numbers; a
+# pre-release such as v1.2.0-rc1 is skipped) in the listing that also has refs/gier-go/<tag>,
+# by version order; empty when the address has no release.
+release_newest() {
+  rl_newest="$(printf '%s\n' "$rl_out" | awk '
+    $2 ~ /^refs\/gier-go\// { sub("refs/gier-go/", "", $2); b[$2] = 1; next }
+    $2 ~ /^refs\/tags\/v[0-9]+\.[0-9]+\.[0-9]+$/ { sub("refs/tags/", "", $2); t[$2] = 1 }
+    END { for (k in t) if (k in b) print k }
+  ' | sort -t. -k1.2,1n -k2,2n -k3,3n | tail -n 1)"
+}
+
+# release_resolve <address> <ref>: the ref install --from and update --ref go on with, before
+# anything is written. Lists the address once (release_list), then sets rl_ref to the newest
+# release for an empty ref or latest, exiting 1 with one line when the address has no release, or
+# to the ref itself when it has refs/gier-go/<ref>, exiting 1 with one line naming the address, the
+# ref and --ref <tag> when it has not (a branch, a commit, a pre-release tag); a vX.Y.Z tag in the
+# listing without binaries gets one line saying they are not published yet and to retry.
+release_resolve() {
+  release_list "$1" || exit 1
+  case "$2" in
+    ""|latest)
+      release_newest
+      if [ -z "$rl_newest" ]; then
+        echo "gier: $1 has no release (no vX.Y.Z tag with refs/gier-go binaries); nothing changed" >&2
+        exit 1
+      fi
+      rl_ref="$rl_newest" ;;
+    *)
+      if ! release_has_bins "$2"; then
+        release_newest
+        if release_is_tag "$2"; then
+          echo "gier: $1 at $2: the release's binaries are not published yet (refs/gier-go/$2 is missing); retry once its release pipeline has finished${rl_newest:+, or use --ref $rl_newest}; nothing changed" >&2
+          exit 1
+        fi
+        echo "gier: $1 at $2 is not a release (it has no refs/gier-go/$2, so no gier-go binaries are published for it); use --ref <tag>${rl_newest:+, for example --ref $rl_newest}; nothing changed" >&2
+        exit 1
+      fi
+      rl_ref="$2" ;;
+  esac
+}
+
+# clone_addr_at_ref: shallow clone of address $1 at ref $2 (a release tag; both callers have
+# checked it against release_list) into a fresh temp dir under ${TMPDIR:-/tmp} (a template, as
+# macOS's mktemp ignores TMPDIR), removed on exit. On success
+# sets $clone_dir to that dir and $clone_resolved_ref to the ref used, and
+# $clone_resolved_commit to the commit a v-tag ref points to; on failure prints the
+# "cannot fetch" message on one line ending ": git: <git's last non-empty stderr line>"
+# (omitted when git printed nothing), and returns 1 with nothing set, leaving the caller
+# to exit. A local path (not scheme:// and not scp-style host:path) is
+# cloned with --no-local so objects are copied, not hardlinked.
+clone_addr_at_ref() {
+  local addr="$1" ref="$2" errf gitmsg nl=""
+  clone_resolved_commit=""
+  clone_dir="$(mktemp -d "${TMPDIR:-/tmp}/gier-clone.XXXXXX")"
+  trap 'gier_on_exit rm -rf "$clone_dir"' EXIT
+  case "$addr" in
+    *://*) ;;
+    /*|./*|../*) nl="--no-local" ;;
+    *:*) case "${addr%%:*}" in */*) nl="--no-local" ;; esac ;;
+    *) nl="--no-local" ;;
+  esac
+  errf="$(mktemp "${TMPDIR:-/tmp}/gier-clone-err.XXXXXX")"
+  if ! git clone -q --depth 1 ${nl:+"$nl"} --branch "$ref" "$addr" "$clone_dir" >/dev/null 2>"$errf"; then
+    gitmsg="$(grep -v '^[[:space:]]*$' "$errf" | tail -n 1 || true)"
+    echo "gier: cannot fetch $addr at $ref${gitmsg:+: git: $gitmsg}" >&2
+    rm -f "$errf"
+    return 1
+  fi
+  clone_resolved_ref="$ref"
+  # A release is pinned: its commit (HEAD of the detached clone, so an
+  # annotated tag gives the commit, not the tag object).
+  case "$ref" in
+    v[0-9]*)
+      if git -C "$clone_dir" rev-parse -q --verify "refs/tags/$ref" >/dev/null 2>&1; then
+        clone_resolved_commit="$(git -C "$clone_dir" rev-parse HEAD 2>/dev/null || true)"
+      fi ;;
+  esac
+  rm -f "$errf"
+  if [ ! -x "$clone_dir/bin/gier" ]; then
+    echo "gier: $addr at $clone_resolved_ref is not a gier repository (no bin/gier)" >&2
+    return 1
+  fi
+}
+
+# tag_signer_line <repo> <tag>: sets ts_line to the allowed-signers line ("* namespaces=\"git\" <type>
+# <base64>") of the key the annotated tag's SSH signature names, read from the signature itself (an SSHSIG
+# blob opens with its magic, a version and the signer's public key); returns 1 for a tag with no SSH
+# signature. The key is only what the signature claims: release_verify has git verify-tag check it.
+tag_signer_line() {
+  local ts_sig ts_bin ts_key ts_hdr ts_n ts_hex ts_len ts_type ts_b64
+  ts_line=""
+  ts_sig="$(git -C "$1" cat-file tag "$2" 2>/dev/null | sed -n '/^-----BEGIN SSH SIGNATURE-----$/,/^-----END SSH SIGNATURE-----$/p' | sed '1d;$d' || true)"
+  [ -n "$ts_sig" ] || return 1
+  ts_bin="$(mktemp "${TMPDIR:-/tmp}/gier-sig.XXXXXX")"
+  ts_key="$ts_bin.key"
+  if ! { printf '%s\n' "$ts_sig" | base64 -d >"$ts_bin" 2>/dev/null || printf '%s\n' "$ts_sig" | base64 -D >"$ts_bin" 2>/dev/null; }; then
+    rm -f "$ts_bin"; return 1
+  fi
+  ts_hdr="$(dd if="$ts_bin" bs=1 count=14 2>/dev/null | od -An -v -tx1 | tr -d ' \n')"
+  if [ "${ts_hdr:0:12}" != 535348534947 ]; then rm -f "$ts_bin"; return 1; fi
+  ts_n=$((16#${ts_hdr:20:8}))
+  dd if="$ts_bin" of="$ts_key" bs=1 skip=14 count="$ts_n" 2>/dev/null
+  ts_hex="$(od -An -v -tx1 "$ts_key" | tr -d ' \n')"
+  ts_b64="$(base64 <"$ts_key" | tr -d '\n')"
+  rm -f "$ts_bin" "$ts_key"
+  ts_len=$((16#${ts_hex:0:8}))
+  ts_type="$(printf "$(printf '%s' "${ts_hex:8:$((2 * ts_len))}" | sed 's/\(..\)/\\x\1/g')")"
+  [ -n "$ts_type" ] && [ -n "$ts_b64" ] || return 1
+  ts_line="* namespaces=\"git\" $ts_type $ts_b64"
+}
+
+# release_verify <clone dir> <tag> <recorded file>: before anything is written, the tag the clone holds must
+# carry an SSH signature that git verify-tag accepts against the project's recorded allowed-signers file
+# (.gier/allowed_signers), or, when none is recorded yet, against the key that signed the tag itself (trust
+# is set from the first release seen; rv_record then holds the line to record once the install or update
+# succeeded, empty when a file already exists). An unsigned tag, a tag signed by another key and a tag that
+# is not an annotated tag are refused in one line naming the tag, returning 1.
+release_verify() {
+  local rv_dir="$1" rv_tag="$2" rv_file="$3" rv_use rv_tmp="" rv_ok=0
+  rv_record=""
+  if ! tag_signer_line "$rv_dir" "$rv_tag"; then
+    echo "gier: tag $rv_tag is not signed (a release is signed with git tag -s and an SSH key); nothing changed" >&2
+    return 1
+  fi
+  if [ -f "$rv_file" ]; then
+    rv_use="$rv_file"
+  else
+    rv_tmp="$(mktemp "${TMPDIR:-/tmp}/gier-signers.XXXXXX")"
+    printf '%s\n' "$ts_line" >"$rv_tmp"
+    rv_use="$rv_tmp"
+  fi
+  if git -C "$rv_dir" -c gpg.format=ssh -c "gpg.ssh.allowedSignersFile=$rv_use" verify-tag "$rv_tag" >/dev/null 2>&1; then rv_ok=1; fi
+  [ -z "$rv_tmp" ] || rm -f "$rv_tmp"
+  if [ "$rv_ok" -eq 0 ]; then
+    if [ -f "$rv_file" ]; then
+      echo "gier: tag $rv_tag is not signed by the key recorded in .gier/allowed_signers; nothing changed" >&2
+    else
+      echo "gier: tag $rv_tag has a signature git cannot verify; nothing changed" >&2
+    fi
+    return 1
+  fi
+  [ -f "$rv_file" ] || rv_record="$ts_line"
+}
+
+# release_record <target>: after a successful install or update, writes the signer's line release_verify
+# kept in rv_record to <target>/.gier/allowed_signers (nothing when a file was already there).
+release_record() {
+  [ -z "$rv_record" ] || { mkdir -p "$1/.gier" && printf '%s\n' "$rv_record" >"$1/.gier/allowed_signers"; }
+}
+
+# install --from <address> [--ref <ref>]: one git ls-remote of the address; with no --ref (or
+# --ref latest) the ref is the newest release (a vX.Y.Z tag with refs/gier-go/<tag>), and a --ref
+# that has no refs/gier-go/<ref> (a branch, a commit) is refused, both before anything is written.
+# Then a shallow clone of the address at the ref into a temp dir, that
+# clone's own plain install into $target, the temp dir removed on every
+# exit path. The clone is always a real source checkout (freshly cloned,
+# so it carries no manifest and the rest of the tree), so its own install
+# proceeds normally regardless of what this copy of bin/gier is.
+if [ "$verb" = "install" ] && [ -n "$from_addr" ]; then
+  release_resolve "$from_addr" "$ref_arg"
+  clone_addr_at_ref "$from_addr" "$rl_ref" || exit 1
+  release_verify "$clone_dir" "$clone_resolved_ref" "$target/.gier/allowed_signers" || exit 1
+  # A release tag whose tree holds the launcher bin/gier-go is pinned: its binaries are fetched
+  # once, before anything is written, and the checksums go into the manifest below.
+  gier_go_pin_lines=""
+  if [ -n "$clone_resolved_commit" ] && [ -f "$clone_dir/bin/gier-go" ]; then
+    gier_go_pin_fetch "$from_addr" "$clone_resolved_ref" || exit 1
+  fi
+  # The clone is told what update's hand-off tells its clone (the address, the ref, the commit, its own
+  # root after pwd -P, the pin lines), so its entry runs the release's cached gier-go (gier_handoff_go).
+  clone_dir_abs="$(cd "$clone_dir" && pwd -P)"
+  # set -e would end the script on a non-zero status before it is read: capture it, so exit 3
+  # (installed, with something left to the human) still records the address and the ref.
+  from_rc=0
+  if [ "$force" -eq 1 ]; then
+    GIER_HANDOFF_SOURCE="$from_addr" GIER_HANDOFF_REF="$clone_resolved_ref" \
+      GIER_HANDOFF_COMMIT="$clone_resolved_commit" GIER_HANDOFF_CLONE="$clone_dir_abs" \
+      GIER_HANDOFF_GOSUMS="$gier_go_pin_lines" \
+      "$clone_dir/bin/gier" install "$target" --force || from_rc=$?
+  else
+    GIER_HANDOFF_SOURCE="$from_addr" GIER_HANDOFF_REF="$clone_resolved_ref" \
+      GIER_HANDOFF_COMMIT="$clone_resolved_commit" GIER_HANDOFF_CLONE="$clone_dir_abs" \
+      GIER_HANDOFF_GOSUMS="$gier_go_pin_lines" \
+      "$clone_dir/bin/gier" install "$target" || from_rc=$?
+  fi
+  if [ "$from_rc" -eq 0 ] || [ "$from_rc" -eq 3 ]; then
+    rewrite_manifest_source_ref "$target/.gier/manifest" "$from_addr" "$clone_resolved_ref" "$clone_resolved_commit" "$gier_go_pin_lines"
+    release_record "$target"
+  fi
+  exit "$from_rc"
+fi
+
+# update, run from an installed copy: hand off to the checkout named on
+# the project's own manifest source= line, so the result is the same as
+# running update directly from that checkout (see the header comment's
+# "The copy" paragraph). A missing/gone source checkout refuses in one
+# line and changes nothing. uninstall needs no hand-off -- it only reads
+# the manifest and removes files already in the target, so the project's
+# own installed copy does it itself.
+#
+# source= that is an existing local gier source checkout (a directory
+# carrying its own bin/gier) is a path, kept exactly as before: hand off
+# to that checkout's own update. Anything else -- a URL, an scp-style
+# git@host:path, a plain local path that no longer exists, or an existing
+# directory that is not itself a checkout (e.g. a bare repository, as
+# every address in this story's tests is) -- is an address: clone it at
+# --ref (or, without --ref, the ref recorded on the last install/update)
+# and hand off to that clone's update instead, then record the ref and
+# the commit it resolved to. --ref against a path source is refused
+# rather than silently ignored, since there is nothing to switch a local
+# checkout's own update to.
+if [ "$verb" = "update" ] && [ "$self_is_source" -eq 0 ]; then
+  if [ ! -f "$target/.gier/manifest" ]; then
+    echo "gier: no manifest found in $target; nothing to update (run install first)" >&2
+    exit 1
+  fi
+  handoff_src_line="$(grep -m1 '^source=' "$target/.gier/manifest" 2>/dev/null || true)"
+  if [ -z "$handoff_src_line" ]; then
+    echo "gier: manifest in $target records no source; run: bin/gier update $target" >&2
+    exit 1
+  fi
+  handoff_src="${handoff_src_line#source=}"
+
+  if [ -d "$handoff_src" ] && [ -x "$handoff_src/bin/gier" ]; then
+    handoff_src_abs="$(cd "$handoff_src" && pwd -P)"
+    if [ "$handoff_src_abs" = "$target" ]; then
+      echo "gier: source=$handoff_src in $target is the project itself; refusing to hand off to: $handoff_src/bin/gier update $target" >&2
+      exit 1
+    fi
+    if [ -n "$ref_arg" ]; then
+      echo "gier: --ref is not valid when source= ($handoff_src) is a local path" >&2
+      exit 1
+    fi
+    if [ "$force" -eq 1 ]; then
+      exec "$handoff_src/bin/gier" update "$target" --force
+    fi
+    exec "$handoff_src/bin/gier" update "$target"
+  fi
+
+  handoff_ref_line="$(grep -m1 '^ref=' "$target/.gier/manifest" 2>/dev/null || true)"
+  handoff_recorded_ref="${handoff_ref_line#ref=}"
+  handoff_effective_ref="${ref_arg:-$handoff_recorded_ref}"
+  if [ -z "$handoff_effective_ref" ]; then
+    echo "gier: manifest in $target records no ref for $handoff_src; run: bin/gier update $target --ref <ref>" >&2
+    exit 1
+  fi
+  # The project's own update= line in .gier/config (read with builtins, no program start; the first one
+  # wins): latest asks a plain update to move the pin to the newest release, pinned (or no line) keeps it,
+  # anything else is refused in one line before anything is written. A --ref given by hand wins over it.
+  handoff_update="" handoff_update_set=0 handoff_cfg_line=""
+  if [ -r "$target/.gier/config" ]; then
+    while IFS= read -r handoff_cfg_line || [ -n "$handoff_cfg_line" ]; do
+      case "$handoff_cfg_line" in
+        "update="*)
+          if [ "$handoff_update_set" -eq 0 ]; then
+            handoff_update="${handoff_cfg_line#update=}"
+            handoff_update="${handoff_update%"${handoff_update##*[![:space:]]}"}"
+            handoff_update_set=1
+          fi ;;
+      esac
+    done < "$target/.gier/config"
+  fi
+  case "$handoff_update_set:$handoff_update" in
+    0:|1:latest|1:pinned) ;;
+    *)
+      echo "gier: update=$handoff_update in $target/.gier/config is not a value; use update=latest or update=pinned; nothing changed" >&2
+      exit 1 ;;
+  esac
+  handoff_follow_latest=0
+  if [ "$handoff_update" = latest ] && [ -z "$ref_arg" ]; then handoff_follow_latest=1; fi
+  # Only a release is updated to: --ref latest is the newest release, a --ref with no
+  # refs/gier-go/<ref> is refused, and so is a plain update of a project whose recorded ref is
+  # not a v-tag (a branch install), naming the newest release; all before anything is written.
+  if [ -n "$ref_arg" ]; then
+    release_resolve "$handoff_src" "$ref_arg"
+    handoff_effective_ref="$rl_ref"
+  elif [ "$handoff_follow_latest" -eq 1 ]; then
+    # update=latest: the same resolution as --ref latest (one listing, kept for the whole update)
+    release_resolve "$handoff_src" latest
+    handoff_effective_ref="$rl_ref"
+  else
+    case "$handoff_recorded_ref" in
+      v[0-9]*) ;;
+      *)
+        release_list "$handoff_src" || exit 1
+        release_newest
+        if [ -z "$rl_newest" ]; then
+          echo "gier: $handoff_src is installed at $handoff_recorded_ref, which is not a release, and has no release to move to; nothing changed" >&2
+        else
+          echo "gier: $handoff_src is installed at $handoff_recorded_ref, which is not a release; nothing changed; run: bin/gier update --ref $rl_newest (the newest release; --ref <tag> for another)" >&2
+        fi
+        exit 1 ;;
+    esac
+  fi
+  clone_addr_at_ref "$handoff_src" "$handoff_effective_ref" || exit 1
+  # A project pinned to a v-tag refuses a tag that has since moved: the
+  # recorded commit= differs from the commit the tag points to now. Only
+  # when the ref is the recorded one (update --ref <other> switches the
+  # pin) and a commit was recorded (an older install has none; its update
+  # records it). One line, before anything is written.
+  handoff_recorded_commit="$(grep -m1 '^commit=' "$target/.gier/manifest" 2>/dev/null || true)"
+  handoff_recorded_commit="${handoff_recorded_commit#commit=}"
+  if [ -n "$clone_resolved_commit" ] && [ -n "$handoff_recorded_commit" ] \
+    && [ "$handoff_effective_ref" = "$handoff_recorded_ref" ] \
+    && [ "$clone_resolved_commit" != "$handoff_recorded_commit" ]; then
+    echo "gier: tag $handoff_effective_ref moved: recorded commit $handoff_recorded_commit, now $clone_resolved_commit; nothing changed (update --ref <tag> to choose another release)" >&2
+    exit 1
+  fi
+  release_verify "$clone_dir" "$clone_resolved_ref" "$target/.gier/allowed_signers" || exit 1
+  # A plain update of a project pinned to a release that is not the newest only tells, once the
+  # moved-tag and signature checks above have passed: one line naming the newer tag and the command
+  # that moves to it, then that tag's release notes (its tag message), shown only when that tag's
+  # signature checks too; it changes no file and refreshes nothing. A newer tag that cannot be
+  # fetched or verified is not announced: one line on stderr says why, and the update goes on as if
+  # there were no newer release. A listing that fails says nothing here (the clone above succeeded).
+  # With update=latest the pin moves instead, and the listing made above is the only one.
+  if [ -z "$ref_arg" ] && [ "$handoff_follow_latest" -eq 0 ] && release_list "$handoff_src" 2>/dev/null; then
+    release_newest
+    if [ -n "$rl_newest" ] && [ "$rl_newest" != "$handoff_recorded_ref" ] \
+      && [ "$(printf '%s\n%s\n' "$handoff_recorded_ref" "$rl_newest" | sort -t. -k1.2,1n -k2,2n -k3,3n | tail -n 1)" = "$rl_newest" ]; then
+      nt_dir="$clone_dir" nt_ref="$clone_resolved_ref" nt_commit="$clone_resolved_commit"
+      if clone_addr_at_ref "$handoff_src" "$rl_newest" 2>/dev/null; then
+        # in a subshell, so the pinned tag's rv_record (written after the update) is left alone
+        nt_why="$(release_verify "$clone_dir" "$rl_newest" "$target/.gier/allowed_signers" 2>&1 >/dev/null || true)"
+        if [ -z "$nt_why" ]; then
+          echo "gier: $rl_newest is newer than $handoff_recorded_ref; nothing changed; run: bin/gier update --ref $rl_newest"
+          git -C "$clone_dir" tag -l --format='%(contents)' "$rl_newest"
+          rm -rf "$nt_dir"
+          exit 0
+        fi
+        nt_why="${nt_why#gier: tag $rl_newest }"
+        nt_why="it ${nt_why%; nothing changed}"
+      else
+        nt_why="it cannot be fetched"
+      fi
+      rm -rf "$clone_dir"
+      clone_dir="$nt_dir" clone_resolved_ref="$nt_ref" clone_resolved_commit="$nt_commit"
+      echo "gier: $rl_newest is newer than $handoff_recorded_ref but $nt_why; not announced" >&2
+    fi
+  fi
+  # Tell the clone's own update what to write as source=/ref= (the address
+  # and the ref just resolved, not the temp clone dir it runs from), so that
+  # when nothing else changed, its no-op comparison (see update's
+  # installed_at comment) sees the SAME source=/ref= the on-disk manifest
+  # already has and leaves installed_at alone. Without this, the clone
+  # always wrote source=<temp clone dir> with no ref=, which never matched
+  # the on-disk manifest, so a plain no-op update still bumped installed_at
+  # every time. rewrite_manifest_source_ref below still runs afterward as a
+  # fallback, for a clone whose bin/gier predates this env var.
+  # GIER_HANDOFF_CLONE names the clone itself (its own pwd -P, matching
+  # what that clone's bin/gier computes as self_root), so the clone's
+  # update can tell this hand-off apart from someone setting the two
+  # value variables by hand: it only honours them when
+  # GIER_HANDOFF_CLONE equals its own self_root (see go/internal/cmd/update).
+  clone_dir_abs="$(cd "$clone_dir" && pwd -P)"
+  # The release's gier-go binaries, fetched once and checked before anything is written (see
+  # install --from); the pin lines reach the clone's update through GIER_HANDOFF_GOSUMS so a
+  # no-op update still leaves the manifest byte-identical.
+  gier_go_pin_lines=""
+  if [ -n "$clone_resolved_commit" ] && [ -f "$clone_dir/bin/gier-go" ]; then
+    gier_go_pin_fetch "$handoff_src" "$clone_resolved_ref" || exit 1
+  fi
+  if [ "$handoff_follow_latest" -eq 1 ] && [ "$clone_resolved_ref" != "$handoff_recorded_ref" ]; then
+    echo "gier: update=latest in .gier/config moves the pin from $handoff_recorded_ref to $clone_resolved_ref"
+  fi
+  update_rc=0
+  if [ "$force" -eq 1 ]; then
+    GIER_HANDOFF_SOURCE="$handoff_src" GIER_HANDOFF_REF="$clone_resolved_ref" \
+      GIER_HANDOFF_COMMIT="$clone_resolved_commit" GIER_HANDOFF_CLONE="$clone_dir_abs" \
+      GIER_HANDOFF_GOSUMS="$gier_go_pin_lines" \
+      "$clone_dir/bin/gier" update "$target" --force || update_rc=$?
+  else
+    GIER_HANDOFF_SOURCE="$handoff_src" GIER_HANDOFF_REF="$clone_resolved_ref" \
+      GIER_HANDOFF_COMMIT="$clone_resolved_commit" GIER_HANDOFF_CLONE="$clone_dir_abs" \
+      GIER_HANDOFF_GOSUMS="$gier_go_pin_lines" \
+      "$clone_dir/bin/gier" update "$target" || update_rc=$?
+  fi
+  # Only a finished update (0) or one with something left to the human (3) records the source; a
+  # refusal (any other status) leaves the manifest untouched.
+  if [ "$update_rc" -eq 0 ] || [ "$update_rc" -eq 3 ]; then
+    rewrite_manifest_source_ref "$target/.gier/manifest" "$handoff_src" "$clone_resolved_ref" "$clone_resolved_commit" "$gier_go_pin_lines"
+    release_record "$target"
+  fi
+  exit "$update_rc"
+fi
+
+# verb is install or update here (every other verb exited above). Both are gier-go's, so each
+# reaches this line only with no fresh gier-go to answer it. update says how to build one: a path
+# install hands its update to a checkout's bin/gier (the hand-off above stays bash), and a checkout
+# that has not built go/bin/gier-go cannot answer it. Nothing is built here (D3, gier-wkh.26). A release
+# clone the hand-off started (GIER_HANDOFF_REF is set) has no bash update to fall back to when its release
+# has no usable gier-go for update (no cached binary, one answering 99, a failed fetch of the release's
+# binaries, variables set by hand): it writes nothing and says so in one line.
+[ "$verb" = update ] || { echo "gier: $verb needs gier-go" >&2; exit 1; }
+if [ -n "${GIER_HANDOFF_REF:-}" ]; then
+  echo "gier: update: no usable gier-go for $GIER_HANDOFF_REF; nothing was changed" >&2
+else
+  echo "gier: update needs a built gier-go in $self_root: run (cd $self_root/go && go build -o bin/gier-go ./cmd/gier)" >&2
+fi
+exit 1
+
+gier_done

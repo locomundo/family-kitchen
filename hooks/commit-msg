@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# commit-msg: a launcher; the hook runs in gier-go (go/internal/cmd/commitmsg).
+exec "$(cd "${0%/*}/.." && pwd -P)/bin/gier" commit-msg "$@"
