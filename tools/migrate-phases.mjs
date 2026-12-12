@@ -29,7 +29,19 @@ create table if not exists public.migrations (
 );
 alter table public.migrations enable row level security;
 
+create table if not exists public.phase_review (
+  recipe_id text primary key references public.recipes (id) on delete cascade
+);
+alter table public.phase_review enable row level security;
+
 -- Recipes that would be left with no phase. They stay unchanged: choose their phases by hand.
+-- Their ids are saved in phase_review, so the list can be shown again after this run.
+insert into public.phase_review (recipe_id)
+select r.id from public.recipes r
+where ${notRan}
+  and cardinality(${mapped}) = 0
+on conflict (recipe_id) do nothing;
+
 select r.id, r.title from public.recipes r
 where ${notRan}
   and cardinality(${mapped}) = 0;
@@ -41,6 +53,11 @@ where ${notRan}
 insert into public.migrations (name) values ('${NAME}') on conflict (name) do nothing;
 
 commit;
+
+-- The SQL Editor shows the last result: recipes that need phases chosen by hand. Changes nothing.
+select r.id, r.title from public.phase_review p
+join public.recipes r on r.id = p.recipe_id
+order by r.title;
 `;
 }
 

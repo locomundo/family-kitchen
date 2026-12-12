@@ -37,7 +37,8 @@ It works on laptop and phone, and can be added to the phone's home screen.
    and run it again.
 3. **Recipes.** Run `node tools/build-seed.mjs`, then paste `private/seed.sql` into the SQL Editor and run it once.
    In an existing project (made before the phase names), also paste `supabase/migrate-phases.sql` and run it once.
-   A new project does not need it. Read the list it shows: those recipes keep their old phases until you choose new ones.
+   A new project does not need it. The list of recipes with no new phase shows at the end of the run. Those recipes keep their old phases until you choose new ones.
+   Run the SQL again to show the list again. Drop the table `public.phase_review` once those recipes have phases.
 4. **Email sign-in.** Supabase's built-in email only reaches the project's own team, so it needs its own sender:
    - Use a **separate Gmail account** just for this (not your main one: an app password can also read that inbox).
    - On that account, turn on **2-Step Verification** (Google Account → Security), then create an
