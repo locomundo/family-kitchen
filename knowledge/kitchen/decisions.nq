@@ -1,0 +1,74 @@
+# The "decisions" concept in the "kitchen" namespace, in RDF 1.1 N-Quads: one
+# statement per line -- subject, relation, object, then this concept's own
+# name as a fourth column. urn:kitchen names the "kitchen" namespace.
+#
+# How to read a line: <subject> <relation> <object> <urn:kitchen:decisions> .
+#
+# Example:
+# <urn:kitchen:three-epics> <urn:kitchen:says> "All three TODO ideas become epics: food-list phase check, family notes, book recipes." <urn:kitchen:decisions> .
+# In everyday words: three-epics says All three TODO ideas become epics: food-list phase check, family notes, book recipes.
+<urn:kitchen:three-epics> <urn:kitchen:says> "All three TODO ideas become epics: food-list phase check, family notes, book recipes." <urn:kitchen:decisions> .
+<urn:kitchen:three-epics> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:three-epics> <urn:kitchen:because> "The human chose all three over notes only." <urn:kitchen:decisions> .
+<urn:kitchen:three-epics> <urn:kitchen:decided-on> "2026-12-12" <urn:kitchen:decisions> .
+<urn:kitchen:three-epics> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
+<urn:kitchen:food-list-from-book> <urn:kitchen:says> "The phase check uses the book's full Foods to Eat and Foods to Avoid lists, kept private, not a nightshade-only flag." <urn:kitchen:decisions> .
+<urn:kitchen:food-list-from-book> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:food-list-from-book> <urn:kitchen:because> "The human offered the full lists; they cover every off-program food, not only nightshades." <urn:kitchen:decisions> .
+<urn:kitchen:food-list-from-book> <urn:kitchen:decided-on> "2026-12-12" <urn:kitchen:decisions> .
+<urn:kitchen:food-list-from-book> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
+<urn:kitchen:warn-and-suggest> <urn:kitchen:says> "When a recipe has a food not allowed in a phase, the recipe shows a warning and the form suggests phases; the human keeps the final choice." <urn:kitchen:decisions> .
+<urn:kitchen:warn-and-suggest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:warn-and-suggest> <urn:kitchen:because> "The book has grey areas, so the choice stays with the human while the warning catches what would be missed." <urn:kitchen:decisions> .
+<urn:kitchen:warn-and-suggest> <urn:kitchen:decided-on> "2026-12-12" <urn:kitchen:decisions> .
+<urn:kitchen:warn-and-suggest> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
+<urn:kitchen:two-months-from-strict> <urn:kitchen:says> "The book's 2 months and 90 days are counted from the start of the strict diet; the book has no ramp-up." <urn:kitchen:decisions> .
+<urn:kitchen:two-months-from-strict> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:two-months-from-strict> <urn:kitchen:because> "The human confirmed it from the book." <urn:kitchen:decisions> .
+<urn:kitchen:two-months-from-strict> <urn:kitchen:decided-on> "2026-12-12" <urn:kitchen:decisions> .
+<urn:kitchen:two-months-from-strict> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
+<urn:kitchen:three-named-phases> <urn:kitchen:says> "The app has three phases shown by name: Strict (days 1-60), Month 3 (days 61-90), Reintroduce. Ramp-up is not an app phase." <urn:kitchen:decisions> .
+<urn:kitchen:three-named-phases> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:three-named-phases> <urn:kitchen:because> "Ramp-up is loose and not relevant for recipes; the book unlocks foods at two months; names avoid clashing with the tracker's numbers." <urn:kitchen:decisions> .
+<urn:kitchen:three-named-phases> <urn:kitchen:decided-on> "2026-12-12" <urn:kitchen:decisions> .
+<urn:kitchen:three-named-phases> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
+<urn:kitchen:tracker-keeps-rampup> <urn:kitchen:says> "The instructions for the tracker page keep Ramp-up as an unnumbered step before Strict and switch the tracker to phase names." <urn:kitchen:decisions> .
+<urn:kitchen:tracker-keeps-rampup> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:tracker-keeps-rampup> <urn:kitchen:because> "The daily tracker is where Ramp-up still helps; the human may change this before passing the instructions on." <urn:kitchen:decisions> .
+<urn:kitchen:tracker-keeps-rampup> <urn:kitchen:decided-on> "2026-12-12" <urn:kitchen:decisions> .
+<urn:kitchen:tracker-keeps-rampup> <urn:kitchen:decided-by> "session" <urn:kitchen:decisions> .
+<urn:kitchen:limit-tag> <urn:kitchen:says> "A food the book says to limit gets a softer limit tag and never takes a phase away from a recipe." <urn:kitchen:decisions> .
+<urn:kitchen:limit-tag> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:limit-tag> <urn:kitchen:because> "These recipes are allowed; an avoid-style warning would push good dinners away." <urn:kitchen:decisions> .
+<urn:kitchen:limit-tag> <urn:kitchen:decided-on> "2026-12-12" <urn:kitchen:decisions> .
+<urn:kitchen:limit-tag> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
+<urn:kitchen:writer-only-notes> <urn:kitchen:says> "Only the writer of a recipe note can edit or delete it, enforced by the database." <urn:kitchen:decisions> .
+<urn:kitchen:writer-only-notes> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:writer-only-notes> <urn:kitchen:because> "A note is someone's own words, and the database rules already work by signed-in email." <urn:kitchen:decisions> .
+<urn:kitchen:writer-only-notes> <urn:kitchen:decided-on> "2026-12-12" <urn:kitchen:decisions> .
+<urn:kitchen:writer-only-notes> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
+<urn:kitchen:checked-seed-build> <urn:kitchen:says> "The book-recipes epic makes the seed build stricter (vegetarian version, food check, SQL safe to run twice), then the recipes go in through it." <urn:kitchen:decisions> .
+<urn:kitchen:checked-seed-build> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:checked-seed-build> <urn:kitchen:because> "Tests protect the part that can break while the real recipes stay in private/." <urn:kitchen:decisions> .
+<urn:kitchen:checked-seed-build> <urn:kitchen:decided-on> "2026-12-12" <urn:kitchen:decisions> .
+<urn:kitchen:checked-seed-build> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
+<urn:kitchen:review-before-loading> <urn:kitchen:says> "Unwanted book recipes are removed before loading: the build prints a review list and a skip mark keeps a recipe out of the SQL and in the file. The human may paste only wanted recipes and will say so." <urn:kitchen:decisions> .
+<urn:kitchen:review-before-loading> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:review-before-loading> <urn:kitchen:because> "Deciding with the full list is easier, and a deleted recipe would otherwise come back on the next build." <urn:kitchen:decisions> .
+<urn:kitchen:review-before-loading> <urn:kitchen:decided-on> "2026-12-12" <urn:kitchen:decisions> .
+<urn:kitchen:review-before-loading> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
+<urn:kitchen:veg-swap-or-alternative> <urn:kitchen:says> "A vegetarian version is a swap in the dish or a ready alternative such as a veggie burger or quinoa falafel from the freezer; the build stops and names a recipe with neither, never drops it." <urn:kitchen:decisions> .
+<urn:kitchen:veg-swap-or-alternative> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:veg-swap-or-alternative> <urn:kitchen:because> "The human said a vegetarian version should always be found, possibly as an alternative dish." <urn:kitchen:decisions> .
+<urn:kitchen:veg-swap-or-alternative> <urn:kitchen:decided-on> "2026-12-12" <urn:kitchen:decisions> .
+<urn:kitchen:veg-swap-or-alternative> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
+<urn:kitchen:epics-agreed> <urn:kitchen:says> "The three epics stand as proposed, with priorities 1, 2 and 2." <urn:kitchen:decisions> .
+<urn:kitchen:epics-agreed> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:epics-agreed> <urn:kitchen:because> "Each ends in one thing that can be shown working, in dependency order." <urn:kitchen:decisions> .
+<urn:kitchen:epics-agreed> <urn:kitchen:decided-on> "2026-12-12" <urn:kitchen:decisions> .
+<urn:kitchen:epics-agreed> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
+<urn:kitchen:criteria-accepted> <urn:kitchen:says> "All twelve stories and their anchoring checks are accepted as proposed." <urn:kitchen:decisions> .
+<urn:kitchen:criteria-accepted> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:criteria-accepted> <urn:kitchen:because> "Each check is visible in a unit test without the live app; the weak notes-policy check is backed by the epic demo." <urn:kitchen:decisions> .
+<urn:kitchen:criteria-accepted> <urn:kitchen:decided-on> "2026-12-12" <urn:kitchen:decisions> .
+<urn:kitchen:criteria-accepted> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .

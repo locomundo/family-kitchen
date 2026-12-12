@@ -1,0 +1,14 @@
+id: kitchen-7q8
+title: "Family notes on recipes"
+outcome: Any family member can leave a note on a recipe, shown with their name and the date.
+intent: >-
+  What the family learns about a dish ("used half the ginger", "kids loved it") should stay with
+  the recipe.
+constraints:
+  - "Only the writer of a note can edit or delete it, and the database enforces this, not only the app."
+  - "Notes work offline like the rest of the app."
+out_of_scope:
+  - "Replies, reactions and notifications."
+demo: >-
+  Two family members each leave a note; each sees Edit only on their own note; a direct database
+  call to change the other person's note is refused.

@@ -1,0 +1,15 @@
+id: kitchen-e48.2
+epic: kitchen-e48
+story: "The seed build prints a review list and leaves out recipes marked skip, so unwanted recipes never reach Supabase."
+intent: "A large paste needs a quick way to pick what goes in, and a rejected recipe must not come back."
+in_scope:
+  - "A review list printed by tools/build-seed.mjs (title, phases, food check warnings) and a skip field on a recipe."
+out_of_scope:
+  - "Deleting recipes from Supabase."
+constraints:
+  - "A skipped recipe stays in the private file. A recipe deleted in the app later gets skip in the file."
+acceptance_criteria:
+  - "C1: the build prints one line per recipe with its title, phases and warnings, and leaves recipes marked skip out of the SQL"
+    # observed by: a test of the build's output with made-up recipes; earlier: none
+expected_diff_size: small (<150 lines)
+test_ref:
