@@ -66,6 +66,13 @@ Without step 6 (empty `config.js`) the app runs in **demo mode**: data stays in 
 - **Backups:** Supabase's free plan has no backups you can restore yourself. A weekly GitHub Actions job in a
   separate **private** repo copies the database (and photos) there; its README explains the setup and how to restore.
 
+## Troubleshooting
+
+- **"permission denied for table …" in the app:** newer Supabase projects don't give signed-in users access to
+  tables automatically. Run the `grant` lines from `supabase/schema.sql` again in the SQL Editor
+  (this fixed it on 2026-12-12). The error message in the app shows the role; it should be `authenticated`.
+- **Sign-in email not arriving:** check spam (see above).
+
 ## Costs and limits
 
 All free: Supabase free plan (500 MB database, 1 GB photo storage; a project is paused after a week with no
