@@ -100,15 +100,17 @@ const isNetwork = (e) => !navigator.onLine || /fetch|network|Failed to fetch|Loa
 async function pull() {
   if (DEMO) return;
   const out = {};
+  S.loadError = "";
   const me = await sb.from("members").select("*");
-  if (!me.error) { S.notMember = !me.data.length; S.members = me.data; }
+  if (me.error) { if (!isNetwork(me.error)) { S.loadError = "Couldn't check the family list: " + me.error.message; render(); } return; }
+  S.notMember = !me.data.length; S.members = me.data;
   if (S.notMember) { render(); return; }
   for (const t of TABLES) {
     let q = sb.from(t).select("*");
     if (t === "plan") q = q.gte("day", addDays(weekStart(todayISO()), -56));
     if (t === "grocery") q = q.gte("week", addDays(weekStart(todayISO()), -56));
     const { data, error } = await q.limit(5000);
-    if (error) { if (!isNetwork(error)) toast("Couldn't load " + t + ": " + error.message); return; }
+    if (error) { if (!isNetwork(error)) { S.loadError = "Couldn't load " + t + ": " + error.message; render(); } return; }
     out[t] = data;
   }
   // Keep local changes that haven't reached the server yet
@@ -138,7 +140,8 @@ function showStatus() {
   const el = $("#status");
   const n = DEMO ? 0 : outbox().length;
   let text = "";
-  if (DEMO) text = "Demo: saved in this browser only";
+  if (S.loadError) text = S.loadError;
+  else if (DEMO) text = "Demo: saved in this browser only";
   else if (!navigator.onLine) text = n ? `Offline · ${n} change${n > 1 ? "s" : ""} to sync` : "Offline";
   else if (n) text = "Saving…";
   el.hidden = !text; el.textContent = text;
@@ -151,7 +154,7 @@ async function startAuth() {
   sb.auth.onAuthStateChange((_ev, session) => {
     const was = S.user?.id;
     S.user = session?.user || null;
-    if (S.user && S.user.id !== was) { S.ready = true; render(); pull().then(flush); subscribe(); }
+    if (S.user && S.user.id !== was) { S.ready = true; render(); setTimeout(() => { pull().then(flush); subscribe(); }, 0); }
     if (!S.user) { S.ready = true; render(); }
   });
   const { data } = await sb.auth.getSession();
