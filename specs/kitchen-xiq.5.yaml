@@ -1,0 +1,15 @@
+id: kitchen-xiq.5
+epic: kitchen-xiq
+story: "A recipe card and recipe page show an avoid warning or a softer limit tag naming the food, per phase."
+intent: "This is what the human sees when choosing a dinner."
+in_scope:
+  - "A tag function from a recipe's ingredient lines and the rules, used on the recipe card and the recipe page; avoid and limit look different."
+out_of_scope:
+  - "Changing the recipe's phases."
+constraints:
+  - "Limit tags never take a phase away."
+acceptance_criteria:
+  - "C1: a recipe with 2 tomatoes shows Strict: avoid tomato, and one with 1 sweet potato shows limit sweet potato, 3 times a week, when rendered with the made-up rules"
+    # observed by: a unit test of the tag function; earlier: none
+expected_diff_size: small (<150 lines)
+test_ref:

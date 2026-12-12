@@ -1,0 +1,15 @@
+id: kitchen-e48.3
+epic: kitchen-e48
+story: "The generated seed SQL can be run again without making copies, so loading a new batch is safe."
+intent: "Recipes are loaded in batches; each run must add only what is new."
+in_scope:
+  - "Each recipe gets a stable id in tools/build-seed.mjs, and the SQL inserts by that id and skips ids that already exist."
+out_of_scope:
+  - "Updating recipes that already exist in Supabase."
+constraints:
+  - "The id must not change when a recipe's text changes."
+acceptance_criteria:
+  - "C1: running the generated SQL a second time adds no new recipes"
+    # observed by: a test that the SQL inserts each recipe by a stable id and skips ids that already exist; earlier: none
+expected_diff_size: small (<150 lines)
+test_ref:

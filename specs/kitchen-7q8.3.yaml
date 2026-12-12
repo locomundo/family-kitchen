@@ -1,0 +1,15 @@
+id: kitchen-7q8.3
+epic: kitchen-7q8
+story: "A note added offline is kept and sent when the app is back online, like other changes."
+intent: "The app is used in the kitchen, where the connection is not always good."
+in_scope:
+  - "Notes go through the app's existing queue of offline changes."
+out_of_scope:
+  - "Conflicts between two edits of the same note."
+constraints:
+  - "No note is lost or sent twice."
+acceptance_criteria:
+  - "C1: a note added offline is in the queue of changes and is sent when the app is back online"
+    # observed by: a unit test of the queue with the network replaced by a stand-in; earlier: none
+expected_diff_size: small (<150 lines)
+test_ref:

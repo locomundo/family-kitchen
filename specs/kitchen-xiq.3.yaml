@@ -1,0 +1,15 @@
+id: kitchen-xiq.3
+epic: kitchen-xiq
+story: "Existing recipes move from the old phases (Ramp-up, Strict, Reintroduce) to the new ones (Strict, Month 3, Reintroduce), so the phase filter is right for every recipe."
+intent: "Without it, every stored recipe means the wrong phases."
+in_scope:
+  - "A function that maps old phases to new and writes the migration SQL, and the SQL file to run once in Supabase; it also updates private/starter-recipes.mjs."
+out_of_scope:
+  - "Changing recipes by hand; the tracker page."
+constraints:
+  - "Old 2 becomes 1 and 2; old 3 stays 3; old 1 (Ramp-up) goes away. A recipe left with no phase is listed for the human, never saved with an empty list."
+acceptance_criteria:
+  - "C1: the migration turns old [2, 3] into [1, 2, 3], keeps old [3] as [3], and lists a recipe that was Ramp-up only as needs a look instead of saving it with no phase"
+    # observed by: a unit test of the function that writes the migration SQL; earlier: none
+expected_diff_size: small (<150 lines)
+test_ref:
