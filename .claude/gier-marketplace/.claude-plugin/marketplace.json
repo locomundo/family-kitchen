@@ -1,0 +1,11 @@
+{
+  "name": "gier",
+  "owner": { "name": "gier" },
+  "plugins": [
+    {
+      "name": "gier-models",
+      "source": "./gier-models",
+      "description": "Runs gier's developer and review roles on the models in .gier/config.local"
+    }
+  ]
+}

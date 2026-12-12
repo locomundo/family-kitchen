@@ -1,0 +1,15 @@
+# The "epic" concept in the "gier" namespace, in RDF 1.1 N-Quads: one
+# statement per line -- subject, relation, object, then this concept's own
+# name as a fourth column. urn:gier names the "gier" namespace.
+#
+# How to read a line: <subject> <relation> <object> <urn:gier:epic> .
+#
+# Example:
+# <urn:gier:epic-state:epic-no-stories> <urn:gier:is-a> <urn:gier:epic-state> <urn:gier:epic> .
+# In everyday words: epic-no-stories is-a urn:gier:epic-state
+<urn:gier:epic-state:epic-no-stories> <urn:gier:is-a> <urn:gier:epic-state> <urn:gier:epic> .
+<urn:gier:epic-state:active> <urn:gier:is-a> <urn:gier:epic-state> <urn:gier:epic> .
+<urn:gier:epic-state:deferred> <urn:gier:is-a> <urn:gier:epic-state> <urn:gier:epic> .
+<urn:gier:epic-state:done> <urn:gier:is-a> <urn:gier:epic-state> <urn:gier:epic> .
+<urn:gier:epic-state:epic-file-missing> <urn:gier:is-a> <urn:gier:epic-state> <urn:gier:epic> .
+<urn:gier:epic> <urn:gier:has> <urn:gier:story> <urn:gier:epic> .

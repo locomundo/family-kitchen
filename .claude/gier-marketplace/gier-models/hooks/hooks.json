@@ -1,0 +1,4 @@
+{
+  "description": "Gier's role models from .gier/config.local",
+  "modules": ["./register.js"]
+}

@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# bin/gier-go <verb> [args...]: runs the gier-go this project is pinned to, for bin/gier.
+#
+# A shell file on bash 3.2, git and sha256sum or shasum: no Go, curl or wget. It reads the project's
+# .gier/manifest (source= the address the project installs from, ref= the release tag, and the
+# line gier-go-<os>-<arch>=<sha256> for this machine), finds that release's binary in the
+# per-machine cache and runs it with this run's arguments and stdio, its status returned.
+#
+# The cache: ${GIER_GO_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/gier/gier-go}/<tag>/gier-go-<os>-<arch>.
+# A binary missing from the cache is fetched with git from refs/gier-go/<tag> at the address.
+# One sha256sum start checks the binary against the manifest's checksum on every run (shasum only
+# when sha256sum is not on PATH: on macOS a perl script, four times slower); a binary that
+# does not match is removed from the cache and never run, one that was never checked is never run.
+#
+# Failures: one line on stderr, exit 1.
+set -u
+
+die() { printf 'gier: %s\n' "$1" >&2; exit 1; }
+
+case "$0" in */*) here="${0%/*}" ;; *) here="." ;; esac
+manifest="$here/../.gier/manifest"
+
+# This machine, from bash's own variables (no program started); uname only for one it does not know.
+case "${OSTYPE:-}" in
+  darwin*) os=darwin ;;
+  linux*) os=linux ;;
+  *) case "$(uname -s)" in Darwin) os=darwin ;; Linux) os=linux ;; *) os=unknown ;; esac ;;
+esac
+case "${HOSTTYPE:-}" in
+  x86_64|amd64) arch=amd64 ;;
+  arm64|aarch64) arch=arm64 ;;
+  *) case "$(uname -m)" in x86_64|amd64) arch=amd64 ;; arm64|aarch64) arch=arm64 ;; *) arch=unknown ;; esac ;;
+esac
+plat="gier-go-$os-$arch"
+
+# The header of the manifest ends at its first per-item line (a checksum, two spaces, a path).
+source="" tag="" want="" pinned=0
+if [ -f "$manifest" ]; then
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in
+      *"  "*) break ;;
+      source=*) source="${line#source=}" ;;
+      ref=*) tag="${line#ref=}" ;;
+      gier-go-*=*) pinned=1; [ "${line%%=*}" != "$plat" ] || want="${line#*=}" ;;
+    esac
+  done <"$manifest"
+fi
+
+if [ "$pinned" -eq 0 ] || [ -z "$want" ] || [ -z "$tag" ] || [ -z "$source" ]; then
+  if [ "$pinned" -eq 0 ]; then
+    die "this project has no gier-go pin (a project installed from a branch has no release binary); run: bin/gier update --ref <tag>"
+  fi
+  die "the gier-go pin in .gier/manifest holds no checksum for $plat"
+fi
+case "$tag" in v[0-9]*) ;; *) die "the manifest's ref=$tag is not a release tag; run: bin/gier update --ref <tag>" ;; esac
+case "$tag" in */*|*..*) die "the manifest's ref=$tag is not a release tag; run: bin/gier update --ref <tag>" ;; esac
+
+cache="${GIER_GO_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/gier/gier-go}"
+bin="$cache/$tag/$plat"
+
+# sum_of <file>: sets sum to its sha256, one program start.
+sum=""
+sum_of() {
+  local out
+  if command -v sha256sum >/dev/null 2>&1; then
+    out="$(sha256sum "$1" 2>/dev/null)" || out=""
+  elif command -v shasum >/dev/null 2>&1; then
+    out="$(shasum -a 256 "$1" 2>/dev/null)" || out=""
+  else
+    die "neither shasum nor sha256sum is installed, so $1 cannot be checked"
+  fi
+  sum="${out%% *}"
+}
+
+if [ ! -f "$bin" ]; then
+  mkdir -p "$cache/$tag" || die "cannot create $cache/$tag"
+  work="$cache/$tag/.fetch.$$"
+  rm -rf "$work"
+  err=""
+  # In a GitLab job (CI_JOB_TOKEN, CI_SERVER_HOST, CI_SERVER_URL set) an ssh source= on the job's own host
+  # is fetched over https from CI_SERVER_URL as gitlab-ci-token: the job has no ssh client or key. The
+  # credential helper is given to this one git call and reads CI_JOB_TOKEN when git asks; the token is in
+  # no URL, file or argument.
+  from="$source" viajob=0 gpath=""
+  if [ -n "${CI_JOB_TOKEN:-}" ] && [ -n "${CI_SERVER_HOST:-}" ] && [ -n "${CI_SERVER_URL:-}" ]; then
+    case "$source" in
+      git@"$CI_SERVER_HOST":*) gpath="${source#git@"$CI_SERVER_HOST":}" ;;
+      ssh://git@"$CI_SERVER_HOST":[0-9]*/*) gpath="${source#ssh://git@"$CI_SERVER_HOST":}"; gpath="${gpath#*/}" ;;
+      ssh://git@"$CI_SERVER_HOST"/*) gpath="${source#ssh://git@"$CI_SERVER_HOST"/}" ;;
+    esac
+    if [ -n "$gpath" ]; then
+      viajob=1
+      from="${CI_SERVER_URL%/}/${gpath#/}"
+    fi
+  fi
+  if [ "$viajob" -eq 1 ]; then
+    fetch() {
+      git -C "$work" -c "credential.${CI_SERVER_URL%/}.helper=!f() { echo username=gitlab-ci-token; echo \"password=\$CI_JOB_TOKEN\"; }; f" \
+        fetch -q "$from" "refs/gier-go/$tag" 2>&1
+    }
+  else
+    fetch() { git -C "$work" fetch -q "$source" "refs/gier-go/$tag" 2>&1; }
+  fi
+  if ! git init -q --bare "$work" >/dev/null 2>&1 \
+    || ! err="$(fetch)" \
+    || ! git -C "$work" cat-file blob "FETCH_HEAD:$plat" >"$work.bin" 2>/dev/null; then
+    rm -rf "$work" "$work.bin"
+    err="${err##*$'\n'}"
+    if [ "$viajob" -eq 1 ]; then
+      die "cannot fetch gier-go $tag from $from (refs/gier-go/$tag)${err:+: git: $err}; the project must be on the source repository's CI job token allowlist"
+    fi
+    die "cannot fetch gier-go $tag from $source (refs/gier-go/$tag)${err:+: git: $err}"
+  fi
+  rm -rf "$work"
+  sum_of "$work.bin"
+  if [ "$sum" != "$want" ]; then
+    rm -f "$work.bin"
+    die "$bin does not match its checksum in .gier/manifest; nothing was cached"
+  fi
+  chmod +x "$work.bin" && mv -f "$work.bin" "$bin" || die "cannot put $bin in the cache"
+else
+  sum_of "$bin"
+  if [ "$sum" != "$want" ]; then
+    rm -f "$bin"
+    die "$bin does not match its checksum in .gier/manifest; removed it from the cache"
+  fi
+  [ -x "$bin" ] || chmod +x "$bin" || die "cannot make $bin executable"
+fi
+
+exec "$bin" "$@"

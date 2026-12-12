@@ -1,0 +1,13 @@
+# The "rules" concept in the "gier" namespace, in RDF 1.1 N-Quads: one
+# statement per line -- subject, relation, object, then this concept's own
+# name as a fourth column. urn:gier names the "gier" namespace.
+#
+# How to read a line: <subject> <relation> <object> <urn:gier:rules> .
+#
+# Example:
+# <urn:gier:rule:review-gate> <urn:gier:says> "A story does not close without a passed review." <urn:gier:rules> .
+# In everyday words: review-gate says A story does not close without a passed review.
+<urn:gier:rule:review-gate> <urn:gier:says> "A story does not close without a passed review." <urn:gier:rules> .
+<urn:gier:rule:request-order> <urn:gier:says> "A request does not open before its log commit." <urn:gier:rules> .
+<urn:gier:rule:test-gate> <urn:gier:says> "A test carries no gated assertion." <urn:gier:rules> .
+<urn:gier:rule:epic-defer> <urn:gier:says> "A deferred epic yields no next." <urn:gier:rules> .

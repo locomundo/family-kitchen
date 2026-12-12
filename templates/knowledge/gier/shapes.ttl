@@ -1,0 +1,107 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix gier: <urn:gier:> .
+# gier's shapes, in SHACL 1.0 Core: the grammar of a project's memory graph
+# stated as data, so any SHACL validator can check a project's knowledge
+# without gier. bin/gier know check runs pyshacl with this file and the
+# ontologies over each concept file and its companion (*.prov.nq).
+#
+# The data graph of one concept file is its statements, its companion, the
+# rdf:type lines of the namespace's lessons and decisions, and these markers,
+# which know check writes from the file itself (a statement's name is
+# urn:<ns>:s:<sha1 of its line>, the name its provenance uses):
+#   <statement> gier:statementGraph <its fourth column> ;
+#               gier:conceptGraph   <the graph its concept file names> .
+#   <subject>   gier:expectedKind   gier:lesson, gier:decision or gier:rule, for
+#               each subject of a lessons, decisions or (project) rules file ;
+#               gier:typeStatement  <the statement that gives its rdf:type> .
+#
+# Kinds the ontology gives a domain or range but no note carries (state,
+# request, role, review ...) cannot be checked yet: only notes carry their
+# kind (gier:note, gier:lesson, gier:decision), and literals are checked by
+# node kind. The ontology's rdfs:subClassOf lets sh:class accept a lesson or
+# a decision where a note is meant.
+
+# every statement has its provenance, and its fourth column is its concept's graph
+gier:StatementShape a sh:NodeShape ;
+  sh:targetSubjectsOf gier:statementGraph ;
+  sh:property [
+    sh:path prov:wasDerivedFrom ; sh:minCount 1 ;
+    sh:message "the statement has no provenance"
+  ] ;
+  sh:property [
+    sh:path gier:statementGraph ; sh:equals gier:conceptGraph ;
+    sh:message "the statement's fourth column is not its concept's graph"
+  ] .
+
+# every note in lessons, decisions and a project's rules has exactly one kind: a lesson, a decision or a rule
+gier:NoteShape a sh:NodeShape ;
+  sh:targetSubjectsOf gier:expectedKind ;
+  sh:property [
+    sh:path rdf:type ; sh:minCount 1 ;
+    sh:message "the note has no kind (rdf:type)"
+  ] ;
+  sh:property [
+    sh:path rdf:type ; sh:maxCount 1 ;
+    sh:message "the note has more than one kind (rdf:type)"
+  ] ;
+  sh:property [
+    sh:path rdf:type ; sh:in ( gier:lesson gier:decision gier:rule ) ;
+    sh:message "the note's kind is not a lesson, a decision or a rule"
+  ] .
+
+# ... and the statement that gives its kind has exactly one source
+gier:NoteSourceShape a sh:NodeShape ;
+  sh:targetSubjectsOf gier:typeStatement ;
+  sh:property [
+    sh:path ( gier:typeStatement prov:wasDerivedFrom ) ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "the note does not have exactly one source in its provenance"
+  ] .
+
+# a lesson's text is at most 200 characters
+gier:LessonShape a sh:NodeShape ;
+  sh:targetClass gier:lesson ;
+  sh:property [
+    sh:path gier:says ; sh:maxLength 200 ;
+    sh:message "a lesson's text is at most 200 characters"
+  ] .
+
+# what the ontology's rdfs:domain and rdfs:range say, for the kinds a note carries
+gier:DecidedOnShape a sh:NodeShape ;
+  sh:targetSubjectsOf gier:decided-on ;
+  sh:class gier:decision ;
+  sh:message "decided-on has a decision as its subject" ;
+  sh:property [
+    sh:path gier:decided-on ; sh:nodeKind sh:Literal ;
+    sh:message "decided-on has text as its object"
+  ] .
+
+# who decided: the human, or a session on its own (answers q2: what was already decided, and by whom)
+gier:DecidedByShape a sh:NodeShape ;
+  sh:targetSubjectsOf gier:decided-by ;
+  sh:property [
+    sh:path gier:decided-by ; sh:in ( "human" "session" ) ;
+    sh:message "decided-by is human or session"
+  ] .
+
+gier:AboutShape a sh:NodeShape ;
+  sh:targetSubjectsOf gier:about ;
+  sh:class gier:note ;
+  sh:message "about has a note as its subject" .
+
+gier:SaysShape a sh:NodeShape ;
+  sh:targetSubjectsOf gier:says ;
+  sh:property [
+    sh:path gier:says ; sh:nodeKind sh:Literal ;
+    sh:message "says has text as its object"
+  ] .
+
+gier:BecauseShape a sh:NodeShape ;
+  sh:targetSubjectsOf gier:because ;
+  sh:property [
+    sh:path gier:because ; sh:nodeKind sh:Literal ;
+    sh:message "because has text as its object"
+  ] .
