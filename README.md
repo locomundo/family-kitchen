@@ -1,0 +1,72 @@
+# Family Kitchen
+
+A small web app for our family: recipes (Candida-friendly, with a vegetarian version for each one),
+a week planner, a shopping list built from the plan, and a prep-ahead list.
+It works on laptop and phone, and can be added to the phone's home screen.
+
+## How it's built
+
+- **Front end:** plain HTML, CSS and JavaScript (no build step), hosted on **GitHub Pages**.
+- **Data and sign-in:** **Supabase** (Postgres database, login, photo storage), free plan.
+  - The database only lets in the email addresses listed in the `members` table
+    (row level security in `supabase/schema.sql`).
+  - The publishable key in `config.js` is meant to be public. It identifies the project; it doesn't grant access.
+- **Offline:** the app keeps a copy of the data in the browser and queues changes made offline
+  (`sw.js` caches the app itself).
+- **Recipes aren't in this repo.** The book's recipes are private: they live only in Supabase and in the
+  git-ignored `private/` folder on my laptop.
+
+| File | What it is |
+|---|---|
+| `index.html`, `style.css`, `app.js` | The app |
+| `shopping.js` | Reads ingredient lines ("2 tins chickpeas") and adds them up for the shopping list |
+| `config.js` | Supabase project URL and publishable key, and the sign-in mode |
+| `supabase/schema.sql` | Database tables, access rules and the photo bucket. Safe to run again. |
+| `tools/build-seed.mjs` | Turns `private/starter-recipes.mjs` into `private/seed.sql` for Supabase |
+| `sw.js`, `manifest.webmanifest`, `icon*` | Home-screen app and offline support |
+
+## Setting it up from scratch
+
+1. **Supabase project.** Create a free account at supabase.com and a project in the **Frankfurt (eu-central-1)**
+   region. The region can't be changed later.
+2. **Database.** In **SQL Editor**, paste `supabase/schema.sql` and run it.
+   Then add the family at the bottom (uncomment the `insert into public.members` lines, fill in emails and names)
+   and run it again.
+3. **Recipes.** Run `node tools/build-seed.mjs`, then paste `private/seed.sql` into the SQL Editor and run it once.
+4. **Email sign-in.** Supabase's built-in email only reaches the project's own team, so it needs its own sender:
+   - Use a **separate Gmail account** just for this (not your main one: an app password can also read that inbox).
+   - On that account, turn on **2-Step Verification** (Google Account → Security), then create an
+     **app password** at myaccount.google.com/apppasswords. If that page says "not available", 2-Step Verification
+     is off, or you're looking at a different Google account (check the picture at the top right).
+   - In Supabase: **Authentication → Emails → SMTP settings**, turn on custom SMTP:
+     host `smtp.gmail.com`, port `465`, username and sender email = that Gmail address,
+     password = the 16-character app password, sender name `Family Kitchen`.
+   - **Authentication → Emails → Templates:** in **Magic link** and **Confirm signup**, add a line with the code,
+     so it works in the home-screen app (where tapping the link opens the browser instead):
+     `<p>Or type this code in the app: <b>{{ .Token }}</b></p>`
+5. **Web address.** In **Authentication → URL Configuration**, set **Site URL** to the GitHub Pages address
+   and add the same address under **Redirect URLs**.
+6. **config.js.** Fill in the **Project URL** and the **publishable key** (green **Connect** button, or
+   Project Settings → API). `emailLogin: true` signs in with an emailed code; `false` uses email + password.
+7. **Publish.** Push to GitHub and turn on **Settings → Pages → Deploy from branch → main, / (root)**.
+
+Without step 6 (empty `config.js`) the app runs in **demo mode**: data stays in that browser only.
+
+## Day-to-day
+
+- **Add a family member:** add their email to the `members` table (Table Editor → members, with a name).
+  They sign in with their email and get a code. Remove the row to take access away.
+- **Sign-in without email:** someone who has set a password ("Change password" at the bottom of the app) can use
+  "I have a password". To reset a password: Authentication → Users → the person → reset or set a new one.
+- **Try it locally:** `python3 -m http.server 8765` in this folder, then open http://localhost:8765.
+- **Change the app:** edit, commit and push. Pages updates within a minute or two. If phones keep showing the
+  old version, raise the cache name in `sw.js` (`kitchen-v1` → `kitchen-v2`).
+- **Backups:** Supabase's free plan has no backups you can download. Now and then export the tables
+  (Table Editor → each table → Export to CSV).
+
+## Costs and limits
+
+All free: Supabase free plan (500 MB database, 1 GB photo storage; a project is paused after a week with no
+use and comes back from the dashboard), GitHub Pages, Gmail (500 emails a day).
+
+See `TODO.md` for ideas for later.
