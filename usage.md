@@ -6,3 +6,6 @@
 | kitchen-xiq.2 | developer | claude-code | anthropic | sonnet | 29314 | not reported |
 | kitchen-xiq.2 | review | claude-code | anthropic | opus | 33906 | not reported |
 | kitchen-xiq.2 | orchestrator | claude-code | anthropic | claude-opus-5-5 | not reported | not reported |
+| kitchen-xiq.3 | developer | claude-code | anthropic | sonnet | 35320 | not reported |
+| kitchen-xiq.3 | review | claude-code | anthropic | opus | 35381 | not reported |
+| kitchen-xiq.3 | orchestrator | claude-code | anthropic | claude-opus-5-5 | not reported | not reported |
