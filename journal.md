@@ -6,3 +6,4 @@ restating what happened. The retro reads these lines and proposes the
 ones worth acting on as stories.
 
 - <date> <story-id>: <what we learned, and what it should change>
+- 2026-12-12 kitchen-xiq.1: When a spec changes the test command, /test writes the test in the new runner's form from the start; a shell test first cost a rewrite and a second red run.

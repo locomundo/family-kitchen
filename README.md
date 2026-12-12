@@ -20,6 +20,7 @@ It works on laptop and phone, and can be added to the phone's home screen.
 |---|---|
 | `index.html`, `style.css`, `app.js` | The app |
 | `shopping.js` | Reads ingredient lines ("2 tins chickpeas") and adds them up for the shopping list |
+| `foods.js` | Tells, for one ingredient line, which phases a food is avoided or limited in (`matchFoods(line, rules)`) |
 | `config.js` | Supabase project URL and publishable key, and the sign-in mode |
 | `supabase/schema.sql` | Database tables, access rules and the photo bucket. Safe to run again. |
 | `tools/build-seed.mjs` | Turns `private/starter-recipes.mjs` into `private/seed.sql` for Supabase |
@@ -54,6 +55,7 @@ Without step 6 (empty `config.js`) the app runs in **demo mode**: data stays in 
 
 ## Day-to-day
 
+- **Run the tests:** run `./test`. Read its last summary line.
 - **Add a family member:** add their email to the `members` table (Table Editor → members, with a name).
   They sign in with their email and get a code. Remove the row to take access away.
   The first email often lands in **spam** (a new Gmail account sending automated mail). Mark it "Not spam"
