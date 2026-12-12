@@ -72,3 +72,8 @@
 <urn:kitchen:criteria-accepted> <urn:kitchen:because> "Each check is visible in a unit test without the live app; the weak notes-policy check is backed by the epic demo." <urn:kitchen:decisions> .
 <urn:kitchen:criteria-accepted> <urn:kitchen:decided-on> "2026-12-12" <urn:kitchen:decisions> .
 <urn:kitchen:criteria-accepted> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
+<urn:kitchen:node-test-runner> <urn:kitchen:says> "This story's test is a Node test file (tests/kitchen-xiq.1.test.mjs) and ./test runs it through runner=node --test tests/*.test.mjs; the shell test is replaced." <urn:kitchen:decisions> .
+<urn:kitchen:node-test-runner> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:node-test-runner> <urn:kitchen:because> "The human chose to keep the Node test command in this story and rewrite the test in Node, over moving the command to a later story." <urn:kitchen:decisions> .
+<urn:kitchen:node-test-runner> <urn:kitchen:decided-on> "2026-12-12" <urn:kitchen:decisions> .
+<urn:kitchen:node-test-runner> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
