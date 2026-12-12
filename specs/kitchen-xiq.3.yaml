@@ -3,13 +3,24 @@ epic: kitchen-xiq
 story: "Existing recipes move from the old phases (Ramp-up, Strict, Reintroduce) to the new ones (Strict, Month 3, Reintroduce), so the phase filter is right for every recipe."
 intent: "Without it, every stored recipe means the wrong phases."
 in_scope:
-  - "A function that maps old phases to new and writes the migration SQL, and the SQL file to run once in Supabase; it also updates private/starter-recipes.mjs."
+  - "tools/migrate-phases.mjs exports newPhases(old): old 1 (Ramp-up) maps to nothing, old 2 to [1, 2], old 3 to [3]; the result is sorted with no repeats, or null when nothing is left (needs a look)."
+  - "The same file exports migrationSql(), built from the same mapping, and writes it to supabase/migrate-phases.sql when run with node."
+  - "The SQL works on whatever rows are in Supabase (including recipes the family added in the app), so no export of the table is needed. It runs in one transaction: it lists the recipes that would be left with no phase, leaves those unchanged, updates every other recipe, and records that it ran, so a second run changes nothing."
+  - "private/starter-recipes.mjs needs no change: its phases are [1, 2, 3] and [3], which the mapping keeps as they are."
+  - "Documentation: README.md, the file table gets tools/migrate-phases.mjs and supabase/migrate-phases.sql, and the setup steps say to run the SQL once in an existing project (a new project does not need it)."
 out_of_scope:
-  - "Changing recipes by hand; the tracker page."
+  - "Inherited from the epic: changing recipes by hand; the tracker page."
+  - "Choosing phases for the Ramp-up-only recipes: the SQL lists them and the human decides."
 constraints:
   - "Old 2 becomes 1 and 2; old 3 stays 3; old 1 (Ramp-up) goes away. A recipe left with no phase is listed for the human, never saved with an empty list."
+  - "Running the SQL a second time must change nothing: after the first run, phase 2 means Month 3, and mapping it again would wrongly add Strict."
+  - "No new dependency: the test checks newPhases and the SQL text; it does not run Postgres."
 acceptance_criteria:
   - "C1: the migration turns old [2, 3] into [1, 2, 3], keeps old [3] as [3], and lists a recipe that was Ramp-up only as needs a look instead of saving it with no phase"
-    # observed by: a unit test of the function that writes the migration SQL; earlier: none
+    # observed by: the story's own Node test, calling newPhases from tools/migrate-phases.mjs; earlier: kitchen-xiq.2 C1 agrees; read: the spec, supabase/schema.sql (phases int[]), private/starter-recipes.mjs phases ([1, 2, 3] x26, [3] x1)
+  - "C2: the SQL that migrationSql() writes does nothing on a second run: it records in the database that it ran, and checks that record before it changes anything"
+    # observed by: the story's own Node test, reading the SQL text from migrationSql(); earlier: kitchen-e48.3 C1 agrees; read: tools/build-seed.mjs (on conflict do nothing)
+  - "C3: the SQL never saves a recipe with no phase: it updates only recipes that keep at least one phase, and first lists the ones that would have none, by id and title"
+    # observed by: the story's own Node test, reading the SQL text from migrationSql(); earlier: none; read: the spec's constraint on recipes left with no phase
 expected_diff_size: small (<150 lines)
 test_ref:
