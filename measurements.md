@@ -11,3 +11,4 @@ Active minutes are the elapsed time leaving out every pause longer than `idle_mi
 | story-id | elapsed-minutes | active-minutes | review-cycles-to-green | red-before-implementation (yes/no) | model |
 |---|---|---|---|---|---|
 | | | | | | |
+| kitchen-xiq.1 | 45 | 18 | 1 | yes | sonnet |
