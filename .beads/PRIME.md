@@ -114,4 +114,3 @@ bd create --title="Implement feature X" --description="Why this issue exists and
 bd create --title="Write tests for X" --description="Why this issue exists and what needs to be done" --type=task
 bd dep add beads-yyy beads-xxx  # Tests depend on Feature (Feature blocks tests)
 ```
-

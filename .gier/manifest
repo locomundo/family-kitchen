@@ -112,4 +112,4 @@ b9667599dd349790ad444d1389612a260226aafbf095e3c55e3c609d5ca21e1b  block:AGENTS.m
 eecfc818f37a7438c79f82701fe971fb912a2aac508b8ec001027b07bcbd2677  settings:.claude/settings.json
 a932ec5c3062586ed78e3b88bc1d9c683e7e0d07c318ff9afe77bedb0f24527a  .gier/ci/run-tests.sh
 8fe37c6beed6cafbe06553ddc1b488c22ce54a84c3a627943e76a6b1e36c0342  .github/workflows/gier-suite.yml
-prime:.beads/PRIME.md=ce5910373035f22e463cb57e3625f9ab9d0d55d755f3182082b27b1561f9ce0f
+prime:.beads/PRIME.md=2745dae2a7d40987bb2d46ace4a157d5f73361da2c25aaa6879c03152aca5624
