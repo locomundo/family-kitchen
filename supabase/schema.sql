@@ -70,7 +70,18 @@ create table if not exists public.ratings (
   unique (recipe_id, email)
 );
 
+-- Food rules from the book (private list, loaded by tools/build-food-rules.mjs).
+-- phases is json: {"1": "avoid", "2": {"limit": "3 times a week"}, "3": "ok"}.
+create table if not exists public.food_rules (
+  id      text primary key,
+  food    text not null,
+  words   text[] not null default '{}',
+  unless  text[] not null default '{}',
+  phases  jsonb not null default '{}'
+);
+
 alter table public.members enable row level security;
+alter table public.food_rules enable row level security;
 alter table public.ratings enable row level security;
 alter table public.recipes enable row level security;
 alter table public.plan    enable row level security;
@@ -78,6 +89,9 @@ alter table public.grocery enable row level security;
 
 drop policy if exists "members read members" on public.members;
 create policy "members read members" on public.members for select to authenticated using (public.is_member());
+
+drop policy if exists "members read" on public.food_rules;
+create policy "members read" on public.food_rules for select to authenticated using (public.is_member());
 
 drop policy if exists "family" on public.recipes;
 create policy "family" on public.recipes for all to authenticated using (public.is_member()) with check (public.is_member());
