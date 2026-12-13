@@ -8,3 +8,7 @@ ones worth acting on as stories.
 - <date> <story-id>: <what we learned, and what it should change>
 - 2026-12-12 kitchen-xiq.1: When a spec changes the test command, /test writes the test in the new runner's form from the start; a shell test first cost a rewrite and a second red run.
 - 2026-12-13 kitchen-lok.1: Tests that only search a file's text pass even when the file is not valid code; a story that edits a browser script needs a parse check.
+
+## kitchen-e48 — Book recipes, checked before loading (2026-12-13)
+Shown
+Documentation sweep: read the recipes step of README.md (setup step 3), which both stories changed. Two changes: the step now says `private/seed.sql` is safe to run again, since a recipe whose id is already in Supabase is left as it is; and the line on `veg_alt` now sits next to the line that defines it.
