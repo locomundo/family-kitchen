@@ -38,7 +38,13 @@ A recipe card and the recipe page show food tags from `foodTags(lines, rules)` i
 2. **Database.** In **SQL Editor**, paste `supabase/schema.sql` and run it.
    Then add the family at the bottom (uncomment the `insert into public.members` lines, fill in emails and names; the lines in the file are placeholders, and the file can be run again)
    and run it again.
-3. **Recipes.** Run `node tools/build-seed.mjs`, then paste `private/seed.sql` into the SQL Editor and run it once.
+3. **Recipes.** Run `node tools/build-seed.mjs`.
+   The build stops and names any recipe that is not vegetarian (`diet` is not `veg`) and has no vegetarian version.
+   A vegetarian version is text in `veg_swap` (a swap in the dish, or a ready dish such as a veggie burger from the freezer).
+   It can also be `veg_alt`, the id of another recipe in the list.
+   Fix the named recipe and run the build again.
+   The build checks `veg_alt`, but does not write it to the SQL yet. The app does not show it yet.
+   Then paste `private/seed.sql` into the SQL Editor and run it once.
    In an existing project (made before the phase names), also paste `supabase/migrate-phases.sql` and run it once.
    A new project does not need it. The list of recipes with no new phase shows at the end of the run. Those recipes keep their old phases until you choose new ones.
    Run the SQL again to show the list again. Drop the table `public.phase_review` once those recipes have phases.
