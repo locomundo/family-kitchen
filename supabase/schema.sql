@@ -133,7 +133,9 @@ do $$ declare t text; begin
   end loop;
 end $$;
 
--- The family. Replace with real addresses (lowercase) and run again.
- insert into public.members (email, name) values
-   ('fpaganelli@gmail.com', 'Mum'), ('jurg@truthtrap.com', 'Dad'), ('kardelenvliet@gmail.com', 'Daughter'), ('manelvanvliet@gmail.com', 'Son')
+-- The family. Uncomment, replace with real addresses (lowercase) and run.
+-- These lines are placeholders. Do not commit real addresses: the repo is public.
+-- It is safe to run again: a second run updates the names.
+-- insert into public.members (email, name) values
+--   ('person1@example.com', 'Person 1'), ('person2@example.com', 'Person 2')
 -- on conflict (email) do update set name = excluded.name;

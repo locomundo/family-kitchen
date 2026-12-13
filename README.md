@@ -36,7 +36,7 @@ A recipe card and the recipe page show food tags from `foodTags(lines, rules)` i
 1. **Supabase project.** Create a free account at supabase.com and a project in the **Frankfurt (eu-central-1)**
    region. The region can't be changed later.
 2. **Database.** In **SQL Editor**, paste `supabase/schema.sql` and run it.
-   Then add the family at the bottom (uncomment the `insert into public.members` lines, fill in emails and names)
+   Then add the family at the bottom (uncomment the `insert into public.members` lines, fill in emails and names; the lines in the file are placeholders, and the file can be run again)
    and run it again.
 3. **Recipes.** Run `node tools/build-seed.mjs`, then paste `private/seed.sql` into the SQL Editor and run it once.
    In an existing project (made before the phase names), also paste `supabase/migrate-phases.sql` and run it once.
