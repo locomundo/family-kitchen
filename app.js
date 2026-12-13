@@ -17,7 +17,7 @@ const CACHE_KEY = "kitchen-cache-v1", OUTBOX_KEY = "kitchen-outbox-v1", UI_KEY =
 
 const S = {
   tab: "plan", week: weekStart(todayISO()),
-  recipes: [], plan: [], grocery: [], ratings: [], members: [],
+  recipes: [], plan: [], grocery: [], ratings: [], members: [], foodRules: [],
   q: "", meal: "all", phase: 0, sort: "az", hideDone: false,
   user: null, ready: false,
 };
@@ -122,6 +122,9 @@ async function pull() {
     if (error) { if (!isNetwork(error)) { S.loadError = "Couldn't load " + t + ": " + error.message; render(); } return; }
     out[t] = data;
   }
+  // The book's food rules are read only. A failure leaves the old rules in place.
+  const fr = await sb.from("food_rules").select("*").limit(5000);
+  if (!fr.error) S.foodRules = fr.data;
   // Keep local changes that haven't reached the server yet
   const pending = outbox();
   for (const t of TABLES) {
