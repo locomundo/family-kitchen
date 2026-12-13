@@ -1,0 +1,16 @@
+# Provenance for "lessons" in "kitchen": where each statement came
+# from, when, and who -- RDF 1.1 reification.
+<urn:kitchen:s:cbd3fc1fa01eff096fff3b2d44de3419513f6e34> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:cbd3fc1fa01eff096fff3b2d44de3419513f6e34> <http://www.w3.org/1999/02/22-rdf-syntax-ns#subject> <urn:kitchen:parse-served-scripts> <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:cbd3fc1fa01eff096fff3b2d44de3419513f6e34> <http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate> <urn:kitchen:says> <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:cbd3fc1fa01eff096fff3b2d44de3419513f6e34> <http://www.w3.org/1999/02/22-rdf-syntax-ns#object> "A test that searches the text of app.js passes even when app.js is not valid code. The suite parses each file in the sw.js SHELL list: keep new scripts there." <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:cbd3fc1fa01eff096fff3b2d44de3419513f6e34> <http://www.w3.org/ns/prov#wasDerivedFrom> "kitchen-lok.1" <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:cbd3fc1fa01eff096fff3b2d44de3419513f6e34> <http://www.w3.org/ns/prov#generatedAtTime> "2026-12-13T07:24:37Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:cbd3fc1fa01eff096fff3b2d44de3419513f6e34> <http://www.w3.org/ns/prov#wasAttributedTo> "Flavia Paganelli" <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:af83b48a41440df77939c9ebd47351e5a155df05> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:af83b48a41440df77939c9ebd47351e5a155df05> <http://www.w3.org/1999/02/22-rdf-syntax-ns#subject> <urn:kitchen:parse-served-scripts> <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:af83b48a41440df77939c9ebd47351e5a155df05> <http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:af83b48a41440df77939c9ebd47351e5a155df05> <http://www.w3.org/1999/02/22-rdf-syntax-ns#object> <urn:gier:lesson> <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:af83b48a41440df77939c9ebd47351e5a155df05> <http://www.w3.org/ns/prov#wasDerivedFrom> "kitchen-lok.1" <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:af83b48a41440df77939c9ebd47351e5a155df05> <http://www.w3.org/ns/prov#generatedAtTime> "2026-12-13T07:24:37Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:af83b48a41440df77939c9ebd47351e5a155df05> <http://www.w3.org/ns/prov#wasAttributedTo> "Flavia Paganelli" <urn:kitchen:lessons:prov> .
