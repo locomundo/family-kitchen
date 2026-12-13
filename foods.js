@@ -45,3 +45,20 @@ export function phaseTags(phases) {
   if (p.length === 3) return "All phases";
   return p.map(phaseLabel).join(", ");
 }
+
+// Which boxes the form should show. state is { checked: {1,2,3 -> bool}, touched: {1,2,3 -> bool} }.
+// A box the human touched stays as it is. Any other box is unticked when a line has
+// an "avoid" food for that phase, and ticked otherwise. Limit foods never untick a box.
+export function suggestPhases(lines, rules, state) {
+  const avoided = { 1: false, 2: false, 3: false };
+  for (const line of lines || []) {
+    for (const m of matchFoods(line, rules)) {
+      for (const n of [1, 2, 3]) if (m.phases[n] === "avoid") avoided[n] = true;
+    }
+  }
+  const out = {};
+  for (const n of [1, 2, 3]) {
+    out[n] = (state?.touched || {})[n] ? !!(state?.checked || {})[n] : !avoided[n];
+  }
+  return out;
+}
