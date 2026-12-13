@@ -12,4 +12,4 @@ acceptance_criteria:
   - "C1: the build turns a two-food made-up list into SQL that adds both foods, and a second run adds nothing new"
     # observed by: a test of the generated SQL text and of the rules in schema.sql; earlier: none
 expected_diff_size: small (<150 lines)
-test_ref:
+test_ref: tests/kitchen-xiq.4.test.mjs
