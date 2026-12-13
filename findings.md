@@ -1,0 +1,5 @@
+| story | date | source | known | note | what | kind | model | mistake | criterion |
+|---|---|---|---|---|---|---|---|---|---|
+| kitchen-xiq.3 | 2026-12-12 | second-look | no | none | The planned migration was not safe to run twice: after one run, phase 2 means Month 3, and a second run would add Strict to it | trap | sonnet | other | none |
+| kitchen-xiq.3 | 2026-12-12 | second-look | no | none | The plan said the migration updates private/starter-recipes.mjs, but its phases ([1, 2, 3] and [3]) map to themselves, so no change is needed | other | sonnet | other | none |
+| kitchen-xiq.3 | 2026-12-12 | review | no | none | The list of recipes left with no phase is not the last statement, so the Supabase SQL Editor never shows it, and it cannot be found again after the run | missed-intent | sonnet | other | C3 |
