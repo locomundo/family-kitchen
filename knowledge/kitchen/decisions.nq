@@ -87,3 +87,8 @@
 <urn:kitchen:fix-without-asking> <urn:kitchen:because> "can you please do everything without asking me at every step?" <urn:kitchen:decisions> .
 <urn:kitchen:fix-without-asking> <urn:kitchen:decided-on> "2026-12-13" <urn:kitchen:decisions> .
 <urn:kitchen:fix-without-asking> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
+<urn:kitchen:scrub-emails-fast> <urn:kitchen:because> "can you please do everything without asking me at every step? and: after that i want to get as fast as possible to entering all the recipes" <urn:kitchen:decisions> .
+<urn:kitchen:scrub-emails-fast> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:scrub-emails-fast> <urn:kitchen:decided-on> "2026-12-13" <urn:kitchen:decisions> .
+<urn:kitchen:scrub-emails-fast> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
+<urn:kitchen:scrub-emails-fast> <urn:kitchen:says> "For the schema and emails fix, the session drafts the spec and takes the checks it proposes without asking; the history rewrite is the human's force push after merge." <urn:kitchen:decisions> .
