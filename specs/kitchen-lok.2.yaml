@@ -26,4 +26,4 @@ acceptance_criteria:
   - "C3: after the human's history rewrite and force push, a fresh clone of locomundo/family-kitchen finds none of the four family addresses and none of the four role names in any commit"
     # observed by: post-deploy check by hand (git log --all -p on a fresh clone, searched for the addresses); part of done, not part of the acceptance test; earlier: none; read: git log -S on origin/main (only commit 561cfeb holds them)
 expected_diff_size: small (<40 lines)
-test_ref:
+test_ref: tests/kitchen-lok.2.test.mjs
