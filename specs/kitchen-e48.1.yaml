@@ -12,4 +12,4 @@ acceptance_criteria:
   - "C1: the build stops and names the recipe when a meat or fish recipe has no swap and no alternative, or when its alternative names a recipe that does not exist"
     # observed by: a test with made-up recipes; earlier: none
 expected_diff_size: small (<150 lines)
-test_ref:
+test_ref: tests/kitchen-e48.1.test.mjs
