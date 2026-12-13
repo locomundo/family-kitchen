@@ -21,3 +21,4 @@ Active minutes are the elapsed time leaving out every pause longer than `idle_mi
 | kitchen-lok.2 | 4 | 2 | 1 | yes | sonnet |
 | kitchen-e48.1 | 4 | 4 | 2 | yes | sonnet |
 | kitchen-e48.2 | 3 | 3 | 1 | yes | sonnet |
+| kitchen-xiq.7 | 26 | 3 | 1 | yes | sonnet |
