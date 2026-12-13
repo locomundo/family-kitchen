@@ -35,4 +35,4 @@ acceptance_criteria:
   - "C3: the recipe card shows the grouped tags without limit text, and the recipe page shows each limit tag's limit text: both use the grouping function in app.js, and only the page writes the limit text"
     # observed by: the story's test, which reads app.js, plus the review on the real screen; earlier: kitchen-xiq.5 C1 contradicts (replaced, as above); read: app.js card (line 356), recipe page (line 441), foodTagHtml (line 381)
 expected_diff_size: small (about 100 lines in foods.js, app.js, README.md and one test)
-test_ref:
+test_ref: tests/kitchen-xiq.7.test.mjs
