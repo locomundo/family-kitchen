@@ -92,3 +92,8 @@
 <urn:kitchen:scrub-emails-fast> <urn:kitchen:decided-on> "2026-12-13" <urn:kitchen:decisions> .
 <urn:kitchen:scrub-emails-fast> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
 <urn:kitchen:scrub-emails-fast> <urn:kitchen:says> "For the schema and emails fix, the session drafts the spec and takes the checks it proposes without asking; the history rewrite is the human's force push after merge." <urn:kitchen:decisions> .
+<urn:kitchen:no-family-roles> <urn:kitchen:says> "The repo names no family role (Mum, Dad, Son, Daughter): the schema example uses neutral names, app.js says vegetarian version, and the history rewrite also replaces the role names of the members insert." <urn:kitchen:decisions> .
+<urn:kitchen:no-family-roles> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:no-family-roles> <urn:kitchen:because> "we know who we are and nobody else needs to know it" <urn:kitchen:decisions> .
+<urn:kitchen:no-family-roles> <urn:kitchen:decided-on> "2026-12-13" <urn:kitchen:decisions> .
+<urn:kitchen:no-family-roles> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
