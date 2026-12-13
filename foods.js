@@ -66,6 +66,29 @@ export function foodTags(lines, rules) {
   return tags.sort((a, b) => a.phase - b.phase);
 }
 
+// Short tags for a recipe: one per food and kind (avoid or limit), with the food's
+// phases grouped in it, such as "Avoid tomato: Strict, Month 3" or "Limit beans: all phases".
+// Each tag is { kind, food, phases, text, detail }. detail is the limit text of a limit tag
+// ("" for avoid) and is never part of text. Avoid tags come before limit tags.
+export function groupedFoodTags(lines, rules) {
+  const groups = new Map();
+  for (const t of foodTags(lines, rules)) {
+    const key = `${t.kind}|${t.food}`;
+    if (!groups.has(key)) groups.set(key, { kind: t.kind, food: t.food, phases: [], details: [] });
+    const g = groups.get(key);
+    g.phases.push(t.phase);
+    const d = t.kind === "limit" ? t.text.slice(t.text.indexOf(`limit ${t.food}, `) + `limit ${t.food}, `.length) : "";
+    if (d && !g.details.includes(d)) g.details.push(d);
+  }
+  const label = (p) => (p.length === 3 ? "all phases" : p.map(phaseLabel).join(", "));
+  const tags = [...groups.values()].map((g) => ({
+    kind: g.kind, food: g.food, phases: g.phases,
+    text: `${g.kind === "avoid" ? "Avoid" : "Limit"} ${g.food}: ${label(g.phases)}`,
+    detail: g.details.join("; "),
+  }));
+  return [...tags.filter((t) => t.kind === "avoid"), ...tags.filter((t) => t.kind === "limit")];
+}
+
 // Which boxes the form should show. state is { checked: {1,2,3 -> bool}, touched: {1,2,3 -> bool} }.
 // A box the human touched stays as it is. Any other box is unticked when a line has
 // an "avoid" food for that phase, and ticked otherwise. Limit foods never untick a box.

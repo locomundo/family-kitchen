@@ -1,0 +1,30 @@
+id: kitchen-xiq.7
+epic: kitchen-xiq
+story: >-
+  A recipe shows one short food tag per food, with that food's phases grouped in it, so a card
+  with two flagged foods shows two tags instead of five and stays easy to read.
+intent: >-
+  Since the book's recipes went in, many cards show more food tags than ingredients: one tag per
+  food per phase, each with the full limit text. The warnings are right, but too many to read, so
+  they stop helping.
+in_scope:
+  - "A pure function in foods.js groups a recipe's food tags: one tag per food and kind (avoid or limit), naming the food and its phases, such as 'Avoid tomato: Strict, Month 3' or 'Limit beans and lentils: all phases'."
+  - "A food that is avoided in one phase and limited in another gets two tags, one avoid and one limit."
+  - "The recipe card shows the short tags only: no limit text."
+  - "The recipe page shows the short tags and, for each limit tag, its limit text (such as 'small amounts, once or twice a week')."
+  - "Avoid tags stay visible on the card and the page, and come before limit tags."
+  - "Documentation: README.md in this repo, the paragraph on food tags."
+out_of_scope:
+  - "Inherited: counting how often a limit food is eaten."
+  - "Inherited: the Candida Reset tracker page."
+  - "Wrong matches from the word check (for example 'juice of 1 lemon' read as fruit juice, 'sweet potato fries' as potato). They need their own story on the rules."
+  - "Which phases a recipe fits, and the form's suggested phases: suggestPhases does not change."
+  - "Colours and the look of a tag: the existing food-avoid and food-limit styles stay."
+constraints:
+  - "Inherited: the three phases are shown by name, never as a bare number."
+  - "Inherited: a limit tag never takes a phase away from a recipe."
+  - "Inherited: tests use a short made-up food list and run with Node's test runner through ./test, with no new dependencies."
+  - "foodTags keeps its current output, so the earlier tests that read it stay as they are."
+acceptance_criteria:
+expected_diff_size: small (about 100 lines in foods.js, app.js, README.md and one test)
+test_ref:

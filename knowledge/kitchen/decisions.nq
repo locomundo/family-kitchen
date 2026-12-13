@@ -97,3 +97,13 @@
 <urn:kitchen:no-family-roles> <urn:kitchen:because> "we know who we are and nobody else needs to know it" <urn:kitchen:decisions> .
 <urn:kitchen:no-family-roles> <urn:kitchen:decided-on> "2026-12-13" <urn:kitchen:decisions> .
 <urn:kitchen:no-family-roles> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
+<urn:kitchen:card-keeps-limit-tags> <urn:kitchen:says> "The recipe card keeps the limit tags, in the short form without the limit text; avoid tags stay too." <urn:kitchen:decisions> .
+<urn:kitchen:card-keeps-limit-tags> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:card-keeps-limit-tags> <urn:kitchen:because> "The human chose it: without them the card hides foods to limit, such as several chickpea dinners in one week." <urn:kitchen:decisions> .
+<urn:kitchen:card-keeps-limit-tags> <urn:kitchen:decided-on> "2026-12-13" <urn:kitchen:decisions> .
+<urn:kitchen:card-keeps-limit-tags> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
+<urn:kitchen:grouped-tag-words> <urn:kitchen:says> "The screen shows grouped tag words such as 'Avoid tomato: Strict, Month 3'; this replaces the screen words of the earlier tag check, whose foodTags test stays unchanged. The epic demo is reworded to match." <urn:kitchen:decisions> .
+<urn:kitchen:grouped-tag-words> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:grouped-tag-words> <urn:kitchen:because> "The recommendation, accepted: grouped tags are the point of the story, and the old words would bring back one tag per phase." <urn:kitchen:decisions> .
+<urn:kitchen:grouped-tag-words> <urn:kitchen:decided-on> "2026-12-13" <urn:kitchen:decisions> .
+<urn:kitchen:grouped-tag-words> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .

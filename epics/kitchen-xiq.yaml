@@ -16,6 +16,7 @@ out_of_scope:
   - "Counting how often a limit food is eaten."
   - "The Candida Reset tracker page: it is changed separately."
 demo: >-
-  A recipe with tomato says "Strict: avoid tomato" and fits only Reintroduce; a recipe with sweet
-  potato says "limit sweet potato, 3 times a week" and still fits Strict; typing tomatoes into the
+  A recipe with tomato says "Avoid tomato: Strict, Month 3" and fits only Reintroduce; a recipe with
+  sweet potato says "Limit sweet potato: Strict, Month 3", shows "3 times a week" on its page, and
+  still fits Strict; typing tomatoes into the
   form unticks Strict and Month 3.

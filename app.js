@@ -1,5 +1,5 @@
 import { buildList, parseLine, SECTIONS } from "./shopping.js";
-import { phaseLabel, phaseTags, foodTags, suggestPhases } from "./foods.js";
+import { phaseLabel, phaseTags, groupedFoodTags, suggestPhases } from "./foods.js";
 
 /* ---------- Setup ---------- */
 const CFG = window.KITCHEN_CONFIG || {};
@@ -378,7 +378,7 @@ function rate(id, n) {
   if (!stars) { if (row) del("ratings", row.id); }
   else put("ratings", { id: id + "|" + me(), recipe_id: id, email: me(), stars });
 }
-const foodTagHtml = (r) => foodTags(r.ingredients, S.foodRules).map((t) => `<span class="tag food-${t.kind}">${esc(t.text)}</span>`).join("");
+const foodTagHtml = (r, withDetail) => groupedFoodTags(r.ingredients, S.foodRules).map((t) => `<span class="tag food-${t.kind}">${esc(t.text)}${withDetail && t.detail ? ` (${esc(t.detail)})` : ""}</span>`).join("");
 const phaseTag = (r) => { const t = phaseTags(r.phases); return t ? `<span class="tag">${esc(t)}</span>` : ""; };
 
 /* ---------- Photos ----------
@@ -438,7 +438,7 @@ function showRecipe(id) {
     S.modalPhoto = !!r?.photo;
     if (!r) return closeModal();
     const src = /^https:\/\//.test(r.source) ? `<a href="${esc(r.source)}" target="_blank" rel="noopener">${esc(r.source.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, ""))}</a>` : esc(r.source);
-    $("#modal").innerHTML = modalHead(r.title, `<div class="tags" style="margin-top:6px">${dietTag(r)}${r.time ? `<span class="tag">${esc(r.time)}</span>` : ""}<span class="tag">Serves ${esc(r.serves)}</span>${phaseTag(r)}${foodTagHtml(r)}</div>`) + `
+    $("#modal").innerHTML = modalHead(r.title, `<div class="tags" style="margin-top:6px">${dietTag(r)}${r.time ? `<span class="tag">${esc(r.time)}</span>` : ""}<span class="tag">Serves ${esc(r.serves)}</span>${phaseTag(r)}${foodTagHtml(r, true)}</div>`) + `
       <div class="dbody stack detail">
         ${photoUrl(r) ? `<img class="hero" src="${esc(photoUrl(r))}" alt="Photo of ${esc(r.title)}">` : r.photo ? `<div class="hero empty muted small">Photo loads when you're online</div>` : ""}
         ${ratingBlock(r.id)}
