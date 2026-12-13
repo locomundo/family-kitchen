@@ -45,3 +45,23 @@ export function phaseTags(phases) {
   if (p.length === 3) return "All phases";
   return p.map(phaseLabel).join(", ");
 }
+
+// Tags for a recipe: one per phase and food that is avoided or limited, from the
+// recipe's ingredient lines. Each tag is { phase, kind: "avoid" | "limit", food, text }.
+// A limit tag is only a note; it never takes a phase away from a recipe.
+export function foodTags(lines, rules) {
+  const tags = [];
+  const seen = new Set();
+  for (const line of lines || []) {
+    for (const m of matchFoods(line, rules)) {
+      for (const n of [1, 2, 3]) {
+        const s = m.phases[n];
+        if (!s || seen.has(`${n}|${m.food}`)) continue;
+        seen.add(`${n}|${m.food}`);
+        const text = s === "avoid" ? `${phaseLabel(n)}: avoid ${m.food}` : `${phaseLabel(n)}: limit ${m.food}, ${s.limit}`;
+        tags.push({ phase: n, kind: s === "avoid" ? "avoid" : "limit", food: m.food, text });
+      }
+    }
+  }
+  return tags.sort((a, b) => a.phase - b.phase);
+}

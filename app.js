@@ -1,5 +1,5 @@
 import { buildList, parseLine, SECTIONS } from "./shopping.js";
-import { phaseLabel, phaseTags } from "./foods.js";
+import { phaseLabel, phaseTags, foodTags } from "./foods.js";
 
 /* ---------- Setup ---------- */
 const CFG = window.KITCHEN_CONFIG || {};
@@ -353,7 +353,7 @@ function renderRecipeList() {
     .sort((a, b) => (S.sort === "top" ? (avgRating(b.id) || 0) - (avgRating(a.id) || 0) : 0) || a.title.localeCompare(b.title));
   el.innerHTML = list.length ? list.map((r) => `<button class="card rcard" data-act="open" data-id="${esc(r.id)}">
       <div class="rtext"><div class="row spread" style="flex-wrap:nowrap;align-items:start"><h3>${esc(r.title)}</h3>${ratingBadge(r.id)}</div>
-      <div class="tags">${dietTag(r)}<span class="tag">${esc(MEALS.find(([k]) => k === r.meal)?.[1] || r.meal)}</span>${r.time ? `<span class="tag">${esc(r.time)}</span>` : ""}${phaseTag(r)}</div></div>
+      <div class="tags">${dietTag(r)}<span class="tag">${esc(MEALS.find(([k]) => k === r.meal)?.[1] || r.meal)}</span>${r.time ? `<span class="tag">${esc(r.time)}</span>` : ""}${phaseTag(r)}${foodTagHtml(r)}</div></div>
       ${photoUrl(r) ? `<img class="thumb" src="${esc(photoUrl(r))}" alt="" loading="lazy">` : ""}
     </button>`).join("")
     : `<div class="empty">${S.recipes.length ? "No recipes match." : "No recipes yet. Tap <b>+ New</b> to add one."}</div>`;
@@ -378,6 +378,7 @@ function rate(id, n) {
   if (!stars) { if (row) del("ratings", row.id); }
   else put("ratings", { id: id + "|" + me(), recipe_id: id, email: me(), stars });
 }
+const foodTagHtml = (r) => foodTags(r.ingredients, S.foodRules).map((t) => `<span class="tag food-${t.kind}">${esc(t.text)}</span>`).join("");
 const phaseTag = (r) => { const t = phaseTags(r.phases); return t ? `<span class="tag">${esc(t)}</span>` : ""; };
 
 /* ---------- Photos ----------
@@ -437,7 +438,7 @@ function showRecipe(id) {
     S.modalPhoto = !!r?.photo;
     if (!r) return closeModal();
     const src = /^https:\/\//.test(r.source) ? `<a href="${esc(r.source)}" target="_blank" rel="noopener">${esc(r.source.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, ""))}</a>` : esc(r.source);
-    $("#modal").innerHTML = modalHead(r.title, `<div class="tags" style="margin-top:6px">${dietTag(r)}${r.time ? `<span class="tag">${esc(r.time)}</span>` : ""}<span class="tag">Serves ${esc(r.serves)}</span>${phaseTag(r)}</div>`) + `
+    $("#modal").innerHTML = modalHead(r.title, `<div class="tags" style="margin-top:6px">${dietTag(r)}${r.time ? `<span class="tag">${esc(r.time)}</span>` : ""}<span class="tag">Serves ${esc(r.serves)}</span>${phaseTag(r)}${foodTagHtml(r)}</div>`) + `
       <div class="dbody stack detail">
         ${photoUrl(r) ? `<img class="hero" src="${esc(photoUrl(r))}" alt="Photo of ${esc(r.title)}">` : r.photo ? `<div class="hero empty muted small">Photo loads when you're online</div>` : ""}
         ${ratingBlock(r.id)}
