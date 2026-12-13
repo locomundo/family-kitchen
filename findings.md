@@ -4,3 +4,4 @@
 | kitchen-xiq.3 | 2026-12-12 | second-look | no | none | The plan said the migration updates private/starter-recipes.mjs, but its phases ([1, 2, 3] and [3]) map to themselves, so no change is needed | other | sonnet | other | none |
 | kitchen-xiq.3 | 2026-12-12 | review | no | none | The list of recipes left with no phase is not the last statement, so the Supabase SQL Editor never shows it, and it cannot be found again after the run | missed-intent | sonnet | other | C3 |
 | kitchen-lok.1 | 2026-12-13 | bug | no | none | A missing ] in app.js (from Named phases in the app) stopped the live app from loading; no test parsed app.js, so tests and review passed | trap | sonnet | other | none |
+| kitchen-xiq.6 | 2026-12-13 | review | no | none | The ingredients field calls suggestPhases with S.foodRules or an empty list, so with no rules loaded every keystroke ticks every untouched phase box | trap | sonnet | other | none |
