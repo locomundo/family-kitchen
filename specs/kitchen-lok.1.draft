@@ -1,0 +1,23 @@
+id: kitchen-lok.1
+epic: kitchen-lok
+story: The live app loads again, and the test suite refuses a script file with a syntax error, so a typing mistake cannot reach the live app unseen.
+intent: >-
+  Named phases in the app (kitchen-xiq.2) left app.js with one missing closing bracket on the
+  phase filter line. The browser cannot read app.js, so the live app stays on "Loading...".
+  The tests read the phase functions in foods.js and search the text of app.js, but nothing
+  checks that each script file is valid code, so the mistake passed the tests and the review.
+in_scope:
+  - "app.js: add the missing ] on the phase filter line in viewRecipes, so the file parses."
+  - "A test that parses every .js file the app serves (the SHELL list in sw.js) and fails, naming the file and the line, when one has a syntax error."
+  - "sw.js: raise the cache name, so phones that cached the broken app.js fetch the fixed one."
+  - "Documentation: README.md, one line in the testing part saying the suite checks every served script for syntax errors."
+out_of_scope:
+  - "Inherited from the upkeep epic: work that has a name of its own and a demo."
+  - "Running the app in a browser from the tests."
+  - "Any change to how phases are shown or stored."
+constraints:
+  - "Inherited from the upkeep epic: the story keeps its spec, its failing test and its review."
+  - "The test uses only Node's own tools (node --check or the vm module), no new dependency."
+acceptance_criteria:
+expected_diff_size: small (<40 lines)
+test_ref:

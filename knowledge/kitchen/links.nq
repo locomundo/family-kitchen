@@ -1,0 +1,11 @@
+# The "links" concept in the "kitchen" namespace, in RDF 1.1 N-Quads: one
+# statement per line -- subject, relation, object, then this concept's own
+# name as a fourth column. urn:kitchen names the "kitchen" namespace.
+#
+# How to read a line: <subject> <relation> <object> <urn:kitchen:links> .
+#
+# Example:
+# <urn:kitchen:parse-served-scripts> <urn:kitchen:about> <urn:kitchen:file:app.js> <urn:kitchen:links> .
+# In everyday words: parse-served-scripts about urn:kitchen:file:app.js
+<urn:kitchen:parse-served-scripts> <urn:kitchen:about> <urn:kitchen:file:app.js> <urn:kitchen:links> .
+<urn:kitchen:parse-served-scripts> <urn:kitchen:about> <urn:kitchen:file:sw.js> <urn:kitchen:links> .

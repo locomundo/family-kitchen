@@ -82,3 +82,8 @@
 <urn:kitchen:merge-phases-together> <urn:kitchen:because> "Nothing breaks in between; only labels are wrong for a short while (the recommendation, accepted)." <urn:kitchen:decisions> .
 <urn:kitchen:merge-phases-together> <urn:kitchen:decided-on> "2026-12-12" <urn:kitchen:decisions> .
 <urn:kitchen:merge-phases-together> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
+<urn:kitchen:fix-without-asking> <urn:kitchen:says> "For the fix of the broken live app, the session drafts the spec and takes the checks it proposes without asking, under the rule given on 2026-12-13" <urn:kitchen:decisions> .
+<urn:kitchen:fix-without-asking> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:fix-without-asking> <urn:kitchen:because> "can you please do everything without asking me at every step?" <urn:kitchen:decisions> .
+<urn:kitchen:fix-without-asking> <urn:kitchen:decided-on> "2026-12-13" <urn:kitchen:decisions> .
+<urn:kitchen:fix-without-asking> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .

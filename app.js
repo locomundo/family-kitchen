@@ -334,7 +334,7 @@ function viewRecipes() {
   return `<div class="stack">
     <div class="row" style="flex-wrap:nowrap"><input type="search" id="q" placeholder="Search recipes or ingredients" value="${esc(S.q)}" aria-label="Search"><button class="btn primary" data-act="newrecipe" style="white-space:nowrap">+ New</button></div>
     <div class="chips">${[["all", "All"], ...MEALS].map(([k, l]) => `<button class="chip" data-act="meal" data-meal="${k}" aria-pressed="${S.meal === k}">${l}</button>`).join("")}</div>
-    <div class="chips">${[[0, "Any phase"], ...[1, 2, 3].map((n) => [n, phaseLabel(n)]).map(([k, l]) => `<button class="chip" data-act="phase" data-phase="${k}" aria-pressed="${S.phase === k}">${l}</button>`).join("")}</div>
+    <div class="chips">${[[0, "Any phase"], ...[1, 2, 3].map((n) => [n, phaseLabel(n)])].map(([k, l]) => `<button class="chip" data-act="phase" data-phase="${k}" aria-pressed="${S.phase === k}">${l}</button>`).join("")}</div>
     <div class="chips"><span class="muted small" style="align-self:center">Sort:</span>${[["az", "A–Z"], ["top", "Best rated"], ["new", "Not tried yet"]].map(([k, l]) => `<button class="chip" data-act="sort" data-sort="${k}" aria-pressed="${S.sort === k}">${l}</button>`).join("")}</div>
     <div id="rlist" class="stack"></div>
   </div>`;
