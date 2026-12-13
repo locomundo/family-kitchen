@@ -46,6 +46,26 @@ export function phaseTags(phases) {
   return p.map(phaseLabel).join(", ");
 }
 
+// Tags for a recipe: one per phase and food that is avoided or limited, from the
+// recipe's ingredient lines. Each tag is { phase, kind: "avoid" | "limit", food, text }.
+// A limit tag is only a note; it never takes a phase away from a recipe.
+export function foodTags(lines, rules) {
+  const tags = [];
+  const seen = new Set();
+  for (const line of lines || []) {
+    for (const m of matchFoods(line, rules)) {
+      for (const n of [1, 2, 3]) {
+        const s = m.phases[n];
+        if (!s || seen.has(`${n}|${m.food}`)) continue;
+        seen.add(`${n}|${m.food}`);
+        const text = s === "avoid" ? `${phaseLabel(n)}: avoid ${m.food}` : `${phaseLabel(n)}: limit ${m.food}, ${s.limit}`;
+        tags.push({ phase: n, kind: s === "avoid" ? "avoid" : "limit", food: m.food, text });
+      }
+    }
+  }
+  return tags.sort((a, b) => a.phase - b.phase);
+}
+
 // Which boxes the form should show. state is { checked: {1,2,3 -> bool}, touched: {1,2,3 -> bool} }.
 // A box the human touched stays as it is. Any other box is unticked when a line has
 // an "avoid" food for that phase, and ticked otherwise. Limit foods never untick a box.

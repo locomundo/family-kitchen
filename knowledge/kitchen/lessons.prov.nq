@@ -14,3 +14,17 @@
 <urn:kitchen:s:af83b48a41440df77939c9ebd47351e5a155df05> <http://www.w3.org/ns/prov#wasDerivedFrom> "kitchen-lok.1" <urn:kitchen:lessons:prov> .
 <urn:kitchen:s:af83b48a41440df77939c9ebd47351e5a155df05> <http://www.w3.org/ns/prov#generatedAtTime> "2026-12-13T07:24:37Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> <urn:kitchen:lessons:prov> .
 <urn:kitchen:s:af83b48a41440df77939c9ebd47351e5a155df05> <http://www.w3.org/ns/prov#wasAttributedTo> "Flavia Paganelli" <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:627c91bc82dca2dcbb070c29d41efda940dde149> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:627c91bc82dca2dcbb070c29d41efda940dde149> <http://www.w3.org/1999/02/22-rdf-syntax-ns#subject> <urn:kitchen:gitlab-after-sleep> <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:627c91bc82dca2dcbb070c29d41efda940dde149> <http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate> <urn:kitchen:says> <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:627c91bc82dca2dcbb070c29d41efda940dde149> <http://www.w3.org/1999/02/22-rdf-syntax-ns#object> "test_installed_project fails with Permission denied from GitLab after the laptop sleeps. It needs gier-go from GitLab, a known gier bug: ignore that one failure." <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:627c91bc82dca2dcbb070c29d41efda940dde149> <http://www.w3.org/ns/prov#wasDerivedFrom> "kitchen-xiq.5" <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:627c91bc82dca2dcbb070c29d41efda940dde149> <http://www.w3.org/ns/prov#generatedAtTime> "2026-12-13T08:48:01Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:627c91bc82dca2dcbb070c29d41efda940dde149> <http://www.w3.org/ns/prov#wasAttributedTo> "Flavia Paganelli" <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:2f4bf6eedbc3eaaefd6c95ccc2ec7aadc71d1c26> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:2f4bf6eedbc3eaaefd6c95ccc2ec7aadc71d1c26> <http://www.w3.org/1999/02/22-rdf-syntax-ns#subject> <urn:kitchen:gitlab-after-sleep> <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:2f4bf6eedbc3eaaefd6c95ccc2ec7aadc71d1c26> <http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:2f4bf6eedbc3eaaefd6c95ccc2ec7aadc71d1c26> <http://www.w3.org/1999/02/22-rdf-syntax-ns#object> <urn:gier:lesson> <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:2f4bf6eedbc3eaaefd6c95ccc2ec7aadc71d1c26> <http://www.w3.org/ns/prov#wasDerivedFrom> "kitchen-xiq.5" <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:2f4bf6eedbc3eaaefd6c95ccc2ec7aadc71d1c26> <http://www.w3.org/ns/prov#generatedAtTime> "2026-12-13T08:48:01Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> <urn:kitchen:lessons:prov> .
+<urn:kitchen:s:2f4bf6eedbc3eaaefd6c95ccc2ec7aadc71d1c26> <http://www.w3.org/ns/prov#wasAttributedTo> "Flavia Paganelli" <urn:kitchen:lessons:prov> .
