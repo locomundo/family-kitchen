@@ -26,3 +26,6 @@
 | kitchen-lok.2 | developer | claude-code | anthropic | sonnet | 31857 | not reported |
 | kitchen-lok.2 | review | claude-code | anthropic | opus | 30209 | not reported |
 | kitchen-lok.2 | orchestrator | claude-code | anthropic | claude-opus-5-5 | not reported | not reported |
+| kitchen-e48.1 | developer | claude-code | anthropic | sonnet | 32445 | not reported |
+| kitchen-e48.1 | review | claude-code | anthropic | opus | 33404 | not reported |
+| kitchen-e48.1 | orchestrator | claude-code | anthropic | claude-opus-5-5 | not reported | not reported |
