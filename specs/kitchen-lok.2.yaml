@@ -7,9 +7,10 @@ intent: >-
   insert holds the four family email addresses, and the repo is public.
 in_scope:
   - "supabase/schema.sql: the members insert becomes a commented example with placeholder addresses (example.com) and its on conflict line, ending with a semicolon, so uncommenting it gives a statement that can run twice."
-  - "The real addresses stay only in Supabase (the members table already holds them)."
+  - "The example uses neutral placeholder names, not family roles (Mum, Dad, Son, Daughter): the real names stay only in Supabase, as the addresses do."
+  - "app.js: the two labels that say 'your daughter' (the vegetarian version) say 'vegetarian version' instead, so the app names no family member."
   - "Documentation: README.md, the setup step that adds the family, says the example lines are placeholders and that the file can be run again."
-  - "After merge, by hand: the human rewrites main's history with git filter-repo to replace the four addresses in the first commit, and force-pushes main. The session prepares the commands; it never pushes main."
+  - "After merge, by hand: the human rewrites main's history with git filter-repo to replace the four addresses and the four role names of the members insert in the first commit, and force-pushes main. The session prepares the commands; it never pushes main."
 out_of_scope:
   - "Inherited from the upkeep epic: work that has a name of its own and a demo."
   - "Any change to the members table, sign-in or the policies."
@@ -18,11 +19,11 @@ constraints:
   - "Inherited from the upkeep epic: the story keeps its spec, its failing test and its review."
   - "No real email address appears anywhere in the change: not in the test, the spec, the commit messages or the request."
 acceptance_criteria:
-  - "C1: supabase/schema.sql holds no email address other than ones at example.com"
-    # observed by: the story's own Node test, matching every email address in the file; earlier: none; read: supabase/schema.sql lines 136-139 (four real addresses in the members insert)
+  - "C1: supabase/schema.sql holds no email address other than ones at example.com, and neither it nor app.js names a family role (Mum, Dad, Son, Daughter)"
+    # observed by: the story's own Node test, matching every email address in the file; earlier: none; read: supabase/schema.sql lines 136-139 (four real addresses and four role names in the members insert), app.js lines 274 and 527 (your daughter)
   - "C2: removing the leading -- from the members example in supabase/schema.sql gives one insert that ends with on conflict (email) do update set name = excluded.name; so it can run twice"
     # observed by: the story's own Node test, uncommenting the block and reading the statement; earlier: kitchen-e48.3 C1 agrees (SQL safe to run twice); read: supabase/schema.sql line 139, the commented on conflict line after an active insert
-  - "C3: after the human's history rewrite and force push, a fresh clone of locomundo/family-kitchen finds none of the four family addresses in any commit"
+  - "C3: after the human's history rewrite and force push, a fresh clone of locomundo/family-kitchen finds none of the four family addresses and none of the four role names in any commit"
     # observed by: post-deploy check by hand (git log --all -p on a fresh clone, searched for the addresses); part of done, not part of the acceptance test; earlier: none; read: git log -S on origin/main (only commit 561cfeb holds them)
 expected_diff_size: small (<40 lines)
 test_ref:
