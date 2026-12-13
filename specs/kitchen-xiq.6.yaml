@@ -12,4 +12,4 @@ acceptance_criteria:
   - "C1: adding 2 tomatoes to the ingredients unticks Strict and Month 3, and a box ticked by hand after that stays ticked"
     # observed by: a unit test of the suggestion function with the form state passed in; earlier: none
 expected_diff_size: small (<150 lines)
-test_ref:
+test_ref: tests/kitchen-xiq.6.test.mjs
