@@ -1,6 +1,6 @@
 // Offline support: the app shell is served network-first (so updates arrive) with a cached
 // fallback; the Supabase library and fonts are cached on first use. Data calls are never cached here.
-const CACHE = "kitchen-v6";
+const CACHE = "kitchen-v7";
 const SHELL = ["./", "index.html", "style.css", "app.js", "shopping.js", "foods.js", "config.js", "manifest.webmanifest", "icon.svg"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
