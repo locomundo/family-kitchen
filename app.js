@@ -1,5 +1,5 @@
 import { buildList, parseLine, SECTIONS } from "./shopping.js";
-import { phaseLabel, phaseTags } from "./foods.js";
+import { phaseLabel, phaseTags, suggestPhases } from "./foods.js";
 
 /* ---------- Setup ---------- */
 const CFG = window.KITCHEN_CONFIG || {};
@@ -542,6 +542,15 @@ function editRecipe(id) {
     const m = $("#modal");
     let newPhoto = null, dropPhoto = false; // newPhoto: shrunk Blob waiting to be saved
     const prev = $("#ph-prev"), rm = m.querySelector("[data-act=nophoto]");
+    // Phase boxes follow the ingredients until the human changes a box by hand.
+    const touched = {};
+    const boxes = [...m.querySelectorAll("input[name=phase]")];
+    boxes.forEach((b) => b.addEventListener("change", () => { touched[b.value] = true; }));
+    m.querySelector("textarea[name=ingredients]").addEventListener("input", (ev) => {
+      const checked = {}; boxes.forEach((b) => { checked[b.value] = b.checked; });
+      const next = suggestPhases(ev.target.value.split("\n"), S.foodRules || [], { checked, touched });
+      boxes.forEach((b) => { b.checked = next[b.value]; });
+    });
     m.querySelector("input[name=photo]").onchange = async (ev) => {
       const file = ev.target.files[0]; if (!file) return;
       try { newPhoto = await shrinkImage(file); dropPhoto = false; prev.src = URL.createObjectURL(newPhoto); prev.hidden = false; rm.hidden = false; }
