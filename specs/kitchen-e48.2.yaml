@@ -12,4 +12,4 @@ acceptance_criteria:
   - "C1: the build prints one line per recipe with its title, phases and warnings, and leaves recipes marked skip out of the SQL"
     # observed by: a test of the build's output with made-up recipes; earlier: none
 expected_diff_size: small (<150 lines)
-test_ref:
+test_ref: tests/kitchen-e48.2.test.mjs
