@@ -9,3 +9,5 @@
 # In everyday words: parse-served-scripts says A test that searches the text of app.js passes even when app.js is not valid code. The suite parses each file in the sw.js SHELL list: keep new scripts there.
 <urn:kitchen:parse-served-scripts> <urn:kitchen:says> "A test that searches the text of app.js passes even when app.js is not valid code. The suite parses each file in the sw.js SHELL list: keep new scripts there." <urn:kitchen:lessons> .
 <urn:kitchen:parse-served-scripts> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:lesson> <urn:kitchen:lessons> .
+<urn:kitchen:gitlab-after-sleep> <urn:kitchen:says> "test_installed_project fails with Permission denied from GitLab after the laptop sleeps. It needs gier-go from GitLab, a known gier bug: ignore that one failure." <urn:kitchen:lessons> .
+<urn:kitchen:gitlab-after-sleep> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:lesson> <urn:kitchen:lessons> .

@@ -29,6 +29,8 @@ It works on laptop and phone, and can be added to the phone's home screen.
 | `tools/build-seed.mjs` | Turns `private/starter-recipes.mjs` into `private/seed.sql` for Supabase |
 | `sw.js`, `manifest.webmanifest`, `icon*` | Home-screen app and offline support |
 
+A recipe card and the recipe page show food tags from `foodTags(lines, rules)` in `foods.js`: a bold "Strict: avoid tomato" for a food the phase avoids, and a softer "Strict: limit sweet potato, 3 times a week" for a food it limits. A limit tag never takes a phase away.
+
 ## Setting it up from scratch
 
 1. **Supabase project.** Create a free account at supabase.com and a project in the **Frankfurt (eu-central-1)**

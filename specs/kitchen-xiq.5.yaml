@@ -12,4 +12,4 @@ acceptance_criteria:
   - "C1: a recipe with 2 tomatoes shows Strict: avoid tomato, and one with 1 sweet potato shows limit sweet potato, 3 times a week, when rendered with the made-up rules"
     # observed by: a unit test of the tag function; earlier: none
 expected_diff_size: small (<150 lines)
-test_ref:
+test_ref: tests/kitchen-xiq.5.test.mjs
