@@ -524,7 +524,7 @@ function editRecipe(id) {
         </div>
         <fieldset class="field" style="border:0;padding:0;margin:0"><legend style="font-weight:600;font-size:.9rem;margin-bottom:4px">Fits phase</legend>
           <div class="row">${[1, 2, 3].map((p) => `<label class="row" style="gap:4px"><input type="checkbox" name="phase" value="${p}" ${(r.phases || []).includes(p) ? "checked" : ""}> ${phaseLabel(p)}</label>`).join("")}</div></fieldset>
-        <fieldset class="field" style="border:0;padding:0;margin:0"><legend style="font-weight:600;font-size:.9rem;margin-bottom:4px"Vegetarian version</legend>
+        <fieldset class="field" style="border:0;padding:0;margin:0"><legend style="font-weight:600;font-size:.9rem;margin-bottom:4px">Vegetarian version</legend>
           <div class="stack" style="gap:4px">
             <label class="row" style="gap:6px"><input type="radio" name="diet" value="veg" ${r.diet === "veg" ? "checked" : ""}> Vegetarian as it is</label>
             <label class="row" style="gap:6px"><input type="radio" name="diet" value="swap" ${r.diet === "swap" ? "checked" : ""}> Has meat or fish, with a vegetarian swap</label>
