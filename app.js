@@ -547,8 +547,10 @@ function editRecipe(id) {
     const boxes = [...m.querySelectorAll("input[name=phase]")];
     boxes.forEach((b) => b.addEventListener("change", () => { touched[b.value] = true; }));
     m.querySelector("textarea[name=ingredients]").addEventListener("input", (ev) => {
+      // Without food rules every box would be ticked, so change nothing.
+      if (!Array.isArray(S.foodRules) || !S.foodRules.length) return;
       const checked = {}; boxes.forEach((b) => { checked[b.value] = b.checked; });
-      const next = suggestPhases(ev.target.value.split("\n"), S.foodRules || [], { checked, touched });
+      const next = suggestPhases(ev.target.value.split("\n"), S.foodRules, { checked, touched });
       boxes.forEach((b) => { b.checked = next[b.value]; });
     });
     m.querySelector("input[name=photo]").onchange = async (ev) => {
