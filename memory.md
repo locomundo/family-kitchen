@@ -4,3 +4,4 @@
 | kitchen-xiq.2 | 2026-12-12 | 0 | 13 notes, 3576 bytes | not measured | not measured | not measured | not measured | 0 | 10 | developer 13 notes, 10304 bytes; review 13 notes, 7403 bytes; session 13 notes, 7087 bytes | 0.0 |
 | kitchen-xiq.3 | 2026-12-12 | 0 | 14 notes, 3944 bytes | not measured | 1.0 | 0.0 | none | 0 | 9 | developer 14 notes, 14028 bytes; review 14 notes, 7561 bytes; session 14 notes, 7265 bytes | 0.0 |
 | kitchen-lok.1 | 2026-12-13 | 0 | 13 notes, 3576 bytes | not measured | 1.0 | 0.0 | none | 1 | 9 | developer 13 notes, 17295 bytes; review 13 notes, 7403 bytes; session 13 notes, 7087 bytes | 0.0 |
+| kitchen-xiq.4 | 2026-12-13 | 0 | 14 notes, 3944 bytes | not measured | 0.8 | 0.0 | none | 0 | 9 | developer 14 notes, 14028 bytes; review 14 notes, 7246 bytes; session 14 notes, 6909 bytes | 0.0 |

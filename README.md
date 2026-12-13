@@ -25,6 +25,7 @@ It works on laptop and phone, and can be added to the phone's home screen.
 | `supabase/schema.sql` | Database tables, access rules and the photo bucket. Safe to run again. |
 | `tools/migrate-phases.mjs` | Writes `supabase/migrate-phases.sql` (`node tools/migrate-phases.mjs`) |
 | `supabase/migrate-phases.sql` | Moves existing recipes from the old phases (Ramp-up, Strict, Reintroduce) to Strict, Month 3, Reintroduce. Run once in an existing project. A second run changes nothing. It lists recipes that would have no phase and leaves them unchanged. |
+| `tools/build-food-rules.mjs` | Turns `private/food-rules.mjs` into `private/food-rules.sql` for Supabase |
 | `tools/build-seed.mjs` | Turns `private/starter-recipes.mjs` into `private/seed.sql` for Supabase |
 | `sw.js`, `manifest.webmanifest`, `icon*` | Home-screen app and offline support |
 
@@ -39,6 +40,10 @@ It works on laptop and phone, and can be added to the phone's home screen.
    In an existing project (made before the phase names), also paste `supabase/migrate-phases.sql` and run it once.
    A new project does not need it. The list of recipes with no new phase shows at the end of the run. Those recipes keep their old phases until you choose new ones.
    Run the SQL again to show the list again. Drop the table `public.phase_review` once those recipes have phases.
+   `schema.sql` also adds the `food_rules` table. Only family members can read it.
+   The food list from the book lives in `private/food-rules.mjs`. Git ignores that file.
+   To load it, run `node tools/build-food-rules.mjs`, then paste `private/food-rules.sql` into the SQL Editor and run it.
+   It is safe to run again. A food with the same id is updated.
 4. **Email sign-in.** Supabase's built-in email only reaches the project's own team, so it needs its own sender:
    - Use a **separate Gmail account** just for this (not your main one: an app password can also read that inbox).
    - On that account, turn on **2-Step Verification** (Google Account → Security), then create an
