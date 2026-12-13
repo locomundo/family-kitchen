@@ -24,4 +24,4 @@ acceptance_criteria:
   - "C2: the cache name in sw.js is no longer kitchen-v5, so phones that cached the broken app.js fetch the fixed one"
     # observed by: the story's own Node test, reading sw.js; earlier: kitchen-xiq.2 C3 agrees (it only asks for a name other than kitchen-v4); read: sw.js line 3, const CACHE = "kitchen-v5"
 expected_diff_size: small (<40 lines)
-test_ref:
+test_ref: tests/kitchen-lok.1.test.mjs
