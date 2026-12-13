@@ -43,6 +43,9 @@ A recipe card and the recipe page show food tags from `foodTags(lines, rules)` i
    A vegetarian version is text in `veg_swap` (a swap in the dish, or a ready dish such as a veggie burger from the freezer).
    It can also be `veg_alt`, the id of another recipe in the list.
    Fix the named recipe and run the build again.
+   The build prints one line per recipe: title, phases and food check warnings (from `private/food-rules.mjs`).
+   To leave a recipe out, add `skip: true` to it in `private/starter-recipes.mjs`. The recipe stays in the file, but not in `seed.sql`. A recipe you delete in the app later gets `skip: true` in the file, so it does not come back.
+   The build does not delete anything in Supabase.
    The build checks `veg_alt`, but does not write it to the SQL yet. The app does not show it yet.
    Then paste `private/seed.sql` into the SQL Editor and run it once.
    In an existing project (made before the phase names), also paste `supabase/migrate-phases.sql` and run it once.
