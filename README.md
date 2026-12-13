@@ -60,7 +60,7 @@ Without step 6 (empty `config.js`) the app runs in **demo mode**: data stays in 
 
 ## Day-to-day
 
-- **Run the tests:** run `./test`. Read its last summary line.
+- **Run the tests:** run `./test`. Read its last summary line. It also checks that every script the app serves has no syntax error.
 - **Add a family member:** add their email to the `members` table (Table Editor → members, with a name).
   They sign in with their email and get a code. Remove the row to take access away.
   The first email often lands in **spam** (a new Gmail account sending automated mail). Mark it "Not spam"
