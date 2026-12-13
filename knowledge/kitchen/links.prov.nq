@@ -1,0 +1,16 @@
+# Provenance for "links" in "kitchen": where each statement came
+# from, when, and who -- RDF 1.1 reification.
+<urn:kitchen:s:09d80782a79136f069afd45a3f90e2dee50479e3> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> <urn:kitchen:links:prov> .
+<urn:kitchen:s:09d80782a79136f069afd45a3f90e2dee50479e3> <http://www.w3.org/1999/02/22-rdf-syntax-ns#subject> <urn:kitchen:parse-served-scripts> <urn:kitchen:links:prov> .
+<urn:kitchen:s:09d80782a79136f069afd45a3f90e2dee50479e3> <http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate> <urn:kitchen:about> <urn:kitchen:links:prov> .
+<urn:kitchen:s:09d80782a79136f069afd45a3f90e2dee50479e3> <http://www.w3.org/1999/02/22-rdf-syntax-ns#object> <urn:kitchen:file:app.js> <urn:kitchen:links:prov> .
+<urn:kitchen:s:09d80782a79136f069afd45a3f90e2dee50479e3> <http://www.w3.org/ns/prov#wasDerivedFrom> "kitchen-lok.1" <urn:kitchen:links:prov> .
+<urn:kitchen:s:09d80782a79136f069afd45a3f90e2dee50479e3> <http://www.w3.org/ns/prov#generatedAtTime> "2026-12-13T07:24:37Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> <urn:kitchen:links:prov> .
+<urn:kitchen:s:09d80782a79136f069afd45a3f90e2dee50479e3> <http://www.w3.org/ns/prov#wasAttributedTo> "Flavia Paganelli" <urn:kitchen:links:prov> .
+<urn:kitchen:s:0451975992578e65041c6433b52ac584c492738c> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> <urn:kitchen:links:prov> .
+<urn:kitchen:s:0451975992578e65041c6433b52ac584c492738c> <http://www.w3.org/1999/02/22-rdf-syntax-ns#subject> <urn:kitchen:parse-served-scripts> <urn:kitchen:links:prov> .
+<urn:kitchen:s:0451975992578e65041c6433b52ac584c492738c> <http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate> <urn:kitchen:about> <urn:kitchen:links:prov> .
+<urn:kitchen:s:0451975992578e65041c6433b52ac584c492738c> <http://www.w3.org/1999/02/22-rdf-syntax-ns#object> <urn:kitchen:file:sw.js> <urn:kitchen:links:prov> .
+<urn:kitchen:s:0451975992578e65041c6433b52ac584c492738c> <http://www.w3.org/ns/prov#wasDerivedFrom> "kitchen-lok.1" <urn:kitchen:links:prov> .
+<urn:kitchen:s:0451975992578e65041c6433b52ac584c492738c> <http://www.w3.org/ns/prov#generatedAtTime> "2026-12-13T07:24:37Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> <urn:kitchen:links:prov> .
+<urn:kitchen:s:0451975992578e65041c6433b52ac584c492738c> <http://www.w3.org/ns/prov#wasAttributedTo> "Flavia Paganelli" <urn:kitchen:links:prov> .

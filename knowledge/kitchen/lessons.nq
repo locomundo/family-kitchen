@@ -1,0 +1,11 @@
+# The "lessons" concept in the "kitchen" namespace, in RDF 1.1 N-Quads: one
+# statement per line -- subject, relation, object, then this concept's own
+# name as a fourth column. urn:kitchen names the "kitchen" namespace.
+#
+# How to read a line: <subject> <relation> <object> <urn:kitchen:lessons> .
+#
+# Example:
+# <urn:kitchen:parse-served-scripts> <urn:kitchen:says> "A test that searches the text of app.js passes even when app.js is not valid code. The suite parses each file in the sw.js SHELL list: keep new scripts there." <urn:kitchen:lessons> .
+# In everyday words: parse-served-scripts says A test that searches the text of app.js passes even when app.js is not valid code. The suite parses each file in the sw.js SHELL list: keep new scripts there.
+<urn:kitchen:parse-served-scripts> <urn:kitchen:says> "A test that searches the text of app.js passes even when app.js is not valid code. The suite parses each file in the sw.js SHELL list: keep new scripts there." <urn:kitchen:lessons> .
+<urn:kitchen:parse-served-scripts> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:lesson> <urn:kitchen:lessons> .
