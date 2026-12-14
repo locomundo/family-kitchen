@@ -1,0 +1,18 @@
+id: kitchen-r65.2
+epic: kitchen-r65
+story: "A Surprise me button picks a random dinner that fits the current phase, with a short spin, so choosing dinner can be a game."
+intent: "On evenings with no plan, a quick and playful pick beats scrolling the whole list."
+in_scope:
+  - "A Surprise me button on the recipes page with a short spin animation, then the picked recipe."
+  - "A pick function that chooses only among dinners allowed in the chosen phase."
+  - "Documentation: README.md names the button and what it picks from."
+out_of_scope:
+  - "Inherited from the epic: points or streaks for the diet, and notifications."
+  - "Picking lunches or breakfasts."
+constraints:
+  - "The spin is short (about one second) and can be skipped; with reduced motion set on the phone, there is no spin."
+acceptance_criteria:
+  - "C1: with test recipes, the pick always fits the chosen phase and is never a recipe to avoid in that phase"
+    # observed by: the story's own Node test, a unit of the pick function run many times; earlier: none
+expected_diff_size: small (<120 lines)
+test_ref:

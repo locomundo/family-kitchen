@@ -1,0 +1,18 @@
+id: kitchen-r65.3
+epic: kitchen-r65
+story: "After a dinner, each member rates it from 1 to 3 stars, and a Family favourites shelf shows the best-rated recipes, so good dinners come back."
+intent: "The family remembers what it liked without anyone keeping a list."
+in_scope:
+  - "A ratings table (member, recipe, stars) with rules: one rating per member per recipe, changed only by that member."
+  - "Stars to tap on the recipe page, and a Family favourites shelf on the recipes page."
+  - "Documentation: README.md says how ratings work and gives the SQL for the ratings table."
+out_of_scope:
+  - "Inherited from the epic: points or streaks for the diet, and notifications."
+  - "Written reviews: notes on recipes belong to the Family notes on recipes epic."
+constraints:
+  - "The shelf follows the phase rule of the epic: it marks a recipe to avoid in the current phase."
+acceptance_criteria:
+  - "C1: each member rates a recipe only once, and the shelf shows only recipes rated by at least two members, best average first"
+    # observed by: the story's own Node test, a unit of the shelf function and a read of the ratings rule in supabase/schema.sql; earlier: none
+expected_diff_size: medium (<200 lines)
+test_ref:
