@@ -107,3 +107,8 @@
 <urn:kitchen:grouped-tag-words> <urn:kitchen:because> "The recommendation, accepted: grouped tags are the point of the story, and the old words would bring back one tag per phase." <urn:kitchen:decisions> .
 <urn:kitchen:grouped-tag-words> <urn:kitchen:decided-on> "2026-12-13" <urn:kitchen:decisions> .
 <urn:kitchen:grouped-tag-words> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
+<urn:kitchen:family-fun-epic> <urn:kitchen:says> "A Family fun epic holds five stories: weekly vote, Surprise me button, ratings with a Family favourites shelf, We cooked it photo wall, and cook of the night with a badge after five dinners. Each has one check a test can read." <urn:kitchen:decisions> .
+<urn:kitchen:family-fun-epic> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:family-fun-epic> <urn:kitchen:because> "The human likes all five ideas and accepted the plan as proposed; the weekly vote comes first." <urn:kitchen:decisions> .
+<urn:kitchen:family-fun-epic> <urn:kitchen:decided-on> "2026-12-14" <urn:kitchen:decisions> .
+<urn:kitchen:family-fun-epic> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .

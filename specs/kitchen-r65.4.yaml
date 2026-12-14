@@ -1,0 +1,19 @@
+id: kitchen-r65.4
+epic: kitchen-r65
+story: "Anyone can add a We cooked it photo of a dinner, and a photo wall shows them newest first, so the family sees what it really cooked."
+intent: "Real photos of real dinners make the app feel like the family's own."
+in_scope:
+  - "A We cooked it button on the recipe page that adds a photo with the member and the date, reusing the existing photo upload."
+  - "A photo wall that lists the photos newest first, each with its recipe, who added it and the date."
+  - "Only the member who added a photo can delete it, enforced by the database."
+  - "Documentation: README.md says how the wall works and gives the SQL for its table."
+out_of_scope:
+  - "Inherited from the epic: points or streaks for the diet, and notifications."
+  - "Editing photos, likes or comments on photos."
+constraints:
+  - "Photos stay in the private Supabase storage that recipe photos already use."
+acceptance_criteria:
+  - "C1: a photo is saved with the member who added it and the date, and the wall shows the newest first"
+    # observed by: the story's own Node test, a unit of the wall render function with test photos; earlier: none
+expected_diff_size: medium (<200 lines)
+test_ref:

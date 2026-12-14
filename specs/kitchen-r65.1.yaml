@@ -1,0 +1,19 @@
+id: kitchen-r65.1
+epic: kitchen-r65
+story: "Each family member votes for two dinners for next week, and the planner suggests the most-voted ones first, so everyone has a say in the week."
+intent: "The kids and the adults choose together, and the cook gets a starting point for the week."
+in_scope:
+  - "A votes table (member, recipe, week) with rules: a member sees all votes, changes only their own, and has at most two votes in one week."
+  - "A way to vote from a recipe, and a list of next week's votes in the planner."
+  - "The planner suggests next week's dinners from the votes, most votes first."
+  - "Documentation: README.md says how voting works and gives the SQL for the votes table."
+out_of_scope:
+  - "Inherited from the epic: points or streaks for the diet, and notifications."
+  - "Filling the planner by itself: the suggestion is a list the cook picks from."
+constraints:
+  - "A recipe to avoid in the current phase is left out of the suggestion."
+acceptance_criteria:
+  - "C1: with test votes, the planner suggests the most-voted dinners first, and a third vote by the same member in one week is refused"
+    # observed by: the story's own Node test, a unit of the suggestion function and of the vote rule; earlier: none
+expected_diff_size: medium (<250 lines)
+test_ref:

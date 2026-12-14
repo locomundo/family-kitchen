@@ -1,0 +1,17 @@
+id: kitchen-r65
+title: "Family fun"
+outcome: "The family picks and enjoys dinners together in the app: they vote, spin, rate, share photos and take turns cooking."
+intent: >-
+  Planning dinners is a chore for one person. When everyone has a say and a part, the app is more
+  fun to use and there are fewer "what's for dinner?" questions.
+constraints:
+  - "Rules about who may change what (votes, ratings, photos, cooks) are enforced by the database, not only the app."
+  - "A suggestion or a pick never offers a recipe to avoid in the current phase."
+  - "The app names no family role (Mum, Dad, Son, Daughter): it uses each member's name from Supabase."
+out_of_scope:
+  - "Points, scores or streaks for the diet itself: the daily tracker stays in the Candida Reset page."
+  - "Notifications and messages outside the app."
+demo: >-
+  One week from start to end: each member votes for two dinners, the planner suggests the most-voted
+  ones and shows each night's cook, then one dinner gets a photo on the wall and ratings that put
+  it on the Family favourites shelf.

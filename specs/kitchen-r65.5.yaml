@@ -1,0 +1,18 @@
+id: kitchen-r65.5
+epic: kitchen-r65
+story: "Each dinner in the planner can have a cook, and a member gets a badge after cooking five dinners, so the kids take turns and feel proud of it."
+intent: "Sharing the cooking teaches the kids and gives the main cook nights off."
+in_scope:
+  - "A cook field on each planned dinner, chosen from the family members, shown on the planner day."
+  - "A badge next to a member's name once they have cooked five dinners."
+  - "Documentation: README.md says how to set the cook and when a badge appears."
+out_of_scope:
+  - "Inherited from the epic: points or streaks for the diet, and notifications."
+  - "More badge levels: one badge at five dinners for now."
+constraints:
+  - "A dinner counts as cooked only once its day has passed."
+acceptance_criteria:
+  - "C1: a planner day shows its cook's name, and a member gets the badge after five cooked dinners and not after four"
+    # observed by: the story's own Node test, a unit of the planner render and the badge count with test data; earlier: none
+expected_diff_size: medium (<150 lines)
+test_ref:
