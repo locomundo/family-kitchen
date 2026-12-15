@@ -1,4 +1,5 @@
 import { buildList, parseLine, SECTIONS } from "./shopping.js";
+import { cacheText, readCache } from "./cache.js";
 import { phaseLabel, phaseTags, groupedFoodTags, suggestPhases } from "./foods.js";
 
 /* ---------- Setup ---------- */
@@ -48,8 +49,8 @@ let toastTimer;
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 2200); }
 
 /* ---------- Data: local cache + outbox, synced to Supabase ---------- */
-function saveCache() { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ recipes: S.recipes, plan: S.plan, grocery: S.grocery })); } catch {} }
-function loadCache() { try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); if (c) for (const t of TABLES) S[t] = c[t] || []; return !!c; } catch { return false; } }
+function saveCache() { try { localStorage.setItem(CACHE_KEY, cacheText(S)); } catch {} }
+function loadCache() { const c = readCache(localStorage.getItem(CACHE_KEY)); if (c) for (const t of [...TABLES, "foodRules"]) S[t] = c[t]; return !!c; }
 const outbox = () => { try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]"); } catch { return []; } };
 const setOutbox = (o) => { try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(o)); } catch {} };
 
@@ -629,7 +630,7 @@ document.addEventListener("click", async (ev) => {
     case "sharelist": shareList(); break;
     case "usepw": S.usePw = !S.usePw; render(); break;
     case "pw": S.changePw = !S.changePw; render(); break;
-    case "logout": await sb.auth.signOut(); localStorage.removeItem(CACHE_KEY); localStorage.removeItem(OUTBOX_KEY); S.recipes = []; S.plan = []; S.grocery = []; S.notMember = false; S.loginEmail = null; render(); break;
+    case "logout": await sb.auth.signOut(); localStorage.removeItem(CACHE_KEY); localStorage.removeItem(OUTBOX_KEY); S.recipes = []; S.plan = []; S.grocery = []; S.ratings = []; S.foodRules = []; S.notMember = false; S.loginEmail = null; render(); break;
     case "login-reset": S.loginEmail = null; render(); break;
     case "close": closeModal(); break;
   }
