@@ -31,4 +31,4 @@ acceptance_criteria:
   - "C3: app.js saves and loads through cache.js, and signing out clears the food rules and ratings; sw.js lists cache.js, and its cache name is no longer kitchen-v7"
     # observed by: the story's own Node test, reading app.js and sw.js; earlier: kitchen-lok.1 C1 and C2 agree (listed scripts parse, the cache name moves on), kitchen-xiq.2 C3 agrees (foods.js stays listed); read: sw.js lines 3-4, app.js line 632 (logout)
 expected_diff_size: small (about 80 lines)
-test_ref:
+test_ref: tests/kitchen-lok.3.test.mjs
