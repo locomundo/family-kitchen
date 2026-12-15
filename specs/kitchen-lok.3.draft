@@ -1,0 +1,26 @@
+id: kitchen-lok.3
+epic: kitchen-lok
+story: "The app keeps the food rules in its offline copy, so the avoid and limit tags and the suggested phases also work with no internet, for example in the supermarket."
+intent: >-
+  The app saves recipes, the plan and the shopping list in the browser, but not the food rules.
+  After a reload with no internet there are no rules, so a recipe with a food to avoid shows no
+  warning, and the recipe form suggests no phases. Nothing on the screen says the check is missing.
+in_scope:
+  - "cache.js, a new file with two pure functions: one turns the app's data into the text saved in the browser, with the food rules in it, and one reads that text back."
+  - "app.js: saveCache and loadCache use these functions, so the saved rules are there at the start, before the app reaches Supabase."
+  - "app.js: signing out also clears the food rules from memory; the saved copy is already removed."
+  - "sw.js: cache.js is added to the SHELL list, and the cache name moves on, so installed phones fetch the new files."
+  - "Documentation: README.md in this repo, the Offline line and the file table."
+out_of_scope:
+  - "Inherited from the upkeep epic: work that has a name of its own and a demo."
+  - "Testing that the food list loads from Supabase: it has its own story in this epic."
+  - "Ratings and member names in the offline copy: they are not saved today either."
+  - "Changing the food rules in the app, online or offline: they stay read only."
+constraints:
+  - "Inherited from the upkeep epic: the story keeps its spec, its failing test and its review."
+  - "A failed load of the food rules keeps the saved rules and never replaces them with an empty list."
+  - "A copy saved by the old app, with no food rules in it, still loads: recipes, plan and shopping list are kept."
+  - "The book's food list stays out of the repo: the test uses a short made-up list. The browser copy is for signed-in members only, as the recipes already are, and signing out removes it."
+acceptance_criteria:
+expected_diff_size: small (about 80 lines)
+test_ref:
