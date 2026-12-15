@@ -112,3 +112,8 @@
 <urn:kitchen:family-fun-epic> <urn:kitchen:because> "The human likes all five ideas and accepted the plan as proposed; the weekly vote comes first." <urn:kitchen:decisions> .
 <urn:kitchen:family-fun-epic> <urn:kitchen:decided-on> "2026-12-14" <urn:kitchen:decisions> .
 <urn:kitchen:family-fun-epic> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
+<urn:kitchen:offline-ratings-too> <urn:kitchen:says> "The offline copy also keeps the ratings, in the same story as the food rules." <urn:kitchen:decisions> .
+<urn:kitchen:offline-ratings-too> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:gier:decision> <urn:kitchen:decisions> .
+<urn:kitchen:offline-ratings-too> <urn:kitchen:because> "The human asked for it after the draft showed that ratings also disappear after a reload with no internet; it is a small change to the same code." <urn:kitchen:decisions> .
+<urn:kitchen:offline-ratings-too> <urn:kitchen:decided-on> "2026-12-15" <urn:kitchen:decisions> .
+<urn:kitchen:offline-ratings-too> <urn:kitchen:decided-by> "human" <urn:kitchen:decisions> .
