@@ -6,3 +6,6 @@
 | kitchen-lok.1 | 2026-12-13 | bug | no | none | A missing ] in app.js (from Named phases in the app) stopped the live app from loading; no test parsed app.js, so tests and review passed | trap | sonnet | other | none |
 | kitchen-xiq.6 | 2026-12-13 | review | no | none | The ingredients field calls suggestPhases with S.foodRules or an empty list, so with no rules loaded every keystroke ticks every untouched phase box | trap | sonnet | other | none |
 | kitchen-e48.1 | 2026-12-13 | review | no | none | README does not say the seed build can stop on a missing vegetarian version, or what veg_alt holds | other | sonnet | other | none |
+| kitchen-lok.3 | 2026-12-15 | human | no | none | The draft left the ratings out of the offline copy; the human wants them in | missed-intent | sonnet | other | none |
+| kitchen-lok.3 | 2026-12-15 | second-look | no | none | loadCache read localStorage outside its try, so a browser that blocks storage would stop the app at the start | trap | sonnet | other | C2 |
+| kitchen-lok.3 | 2026-12-15 | review | no | none | README.md Offline line is one sentence of about 40 words | other | sonnet | other | none |
