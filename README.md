@@ -11,8 +11,9 @@ It works on laptop and phone, and can be added to the phone's home screen.
   - The database only lets in the email addresses listed in the `members` table
     (row level security in `supabase/schema.sql`).
   - The publishable key in `config.js` is meant to be public. It identifies the project; it doesn't grant access.
-- **Offline:** the app keeps a copy of the data in the browser (recipes, plan, shopping list, ratings and the food rules, so the food tags and suggested phases also show with no internet) and queues changes made offline
-  (`sw.js` caches the app itself).
+- **Offline:** the app keeps a copy of the data in the browser: recipes, plan, shopping list, ratings and food rules.
+  The food tags and the suggested phases also work with no internet.
+  Changes made offline wait in a queue until the app is online again. `sw.js` keeps the app itself.
 - **Recipes aren't in this repo.** The book's recipes are private: they live only in Supabase and in the
   git-ignored `private/` folder on my laptop.
 
