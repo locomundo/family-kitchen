@@ -1,0 +1,34 @@
+id: kitchen-lok.3
+epic: kitchen-lok
+story: "The app keeps the food rules and the ratings in its offline copy, so the avoid and limit tags, the suggested phases and the family's ratings also show with no internet, for example in the supermarket."
+intent: >-
+  The app saves recipes, the plan and the shopping list in the browser, but not the food rules
+  or the ratings.
+  After a reload with no internet there are no rules, so a recipe with a food to avoid shows no
+  warning, and the recipe form suggests no phases. Nothing on the screen says the check is missing.
+  The ratings disappear in the same way.
+in_scope:
+  - "cache.js, a new file with two pure functions: one turns the app's data into the text saved in the browser, with the food rules and the ratings in it, and one reads that text back."
+  - "app.js: saveCache and loadCache use these functions, so the saved rules and ratings are there at the start, before the app reaches Supabase."
+  - "app.js: signing out also clears the food rules and the ratings from memory; the saved copy is already removed."
+  - "sw.js: cache.js is added to the SHELL list, and the cache name moves on, so installed phones fetch the new files."
+  - "Documentation: README.md in this repo, the Offline line and the file table."
+out_of_scope:
+  - "Inherited from the upkeep epic: work that has a name of its own and a demo."
+  - "Testing that the food list loads from Supabase: it has its own story in this epic."
+  - "Member names in the offline copy: they are not saved today either."
+  - "Changing the food rules in the app, online or offline: they stay read only."
+constraints:
+  - "Inherited from the upkeep epic: the story keeps its spec, its failing test and its review."
+  - "A failed load of the food rules keeps the saved rules and never replaces them with an empty list."
+  - "A copy saved by the old app, with no food rules or ratings in it, still loads: recipes, plan and shopping list are kept."
+  - "The book's food list stays out of the repo: the test uses a short made-up list. The browser copy is for signed-in members only, as the recipes already are, and signing out removes it."
+acceptance_criteria:
+  - "C1: when data with made-up food rules and ratings is saved and read back, the recipes, plan, shopping list, food rules and ratings are the same as before, and a recipe with 2 tomatoes then still gives the tag 'Avoid tomato: Strict, Month 3'"
+    # observed by: the story's own Node test, running the save and load functions of cache.js and groupedFoodTags of foods.js; earlier: kitchen-xiq.7 C1 agrees (the same tag words); read: app.js lines 51-52 (saveCache and loadCache leave out foodRules and ratings)
+  - "C2: when the saved copy comes from the old app, the recipes, plan and shopping list are kept, and the food rules and ratings are empty lists; when the copy is missing or damaged, the app starts without one and gives no error"
+    # observed by: the story's own Node test, running the load function of cache.js with an old copy, a damaged one and none; earlier: none; read: app.js line 52 (loadCache) and the start function (hadCache)
+  - "C3: app.js saves and loads through cache.js, and signing out clears the food rules and ratings; sw.js lists cache.js, and its cache name is no longer kitchen-v7"
+    # observed by: the story's own Node test, reading app.js and sw.js; earlier: kitchen-lok.1 C1 and C2 agree (listed scripts parse, the cache name moves on), kitchen-xiq.2 C3 agrees (foods.js stays listed); read: sw.js lines 3-4, app.js line 632 (logout)
+expected_diff_size: small (about 80 lines)
+test_ref:
