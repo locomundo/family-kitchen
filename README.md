@@ -101,5 +101,3 @@ Without step 6 (empty `config.js`) the app runs in **demo mode**: data stays in 
 
 All free: Supabase free plan (500 MB database, 1 GB photo storage; a project is paused after a week with no
 use and comes back from the dashboard), GitHub Pages, Gmail (500 emails a day).
-
-See `TODO.md` for ideas for later.
