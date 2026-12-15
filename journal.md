@@ -12,3 +12,7 @@ ones worth acting on as stories.
 ## kitchen-e48 — Book recipes, checked before loading (2026-12-13)
 Shown
 Documentation sweep: read the recipes step of README.md (setup step 3), which both stories changed. Two changes: the step now says `private/seed.sql` is safe to run again, since a recipe whose id is already in Supabase is left as it is; and the line on `veg_alt` now sits next to the line that defines it.
+
+## kitchen-xiq — Phase check from the book's food lists (2026-12-15)
+Shown: typing 200 g peas in a new recipe unticked Strict and Month 3, and Reintroduce stayed ticked.
+Documentation sweep: read the parts of README.md that the seven stories changed (the file table, the food tags paragraph, setup step 3 and the test line). Two changes: the README now says what the three phases are, and the example of an avoid tag is now peas, since the real food list limits tomato and does not avoid it.
