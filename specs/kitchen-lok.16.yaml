@@ -33,4 +33,4 @@ acceptance_criteria:
   - "C3: changes and loading wait for a renewed sign-in: a function in session.js says sync only for a renewed sign-in and wait for a kept member alone; flush and pull in app.js use it; sw.js lists session.js, and its cache name is no longer kitchen-v8"
     # observed by: the story's own Node test, running the function and reading app.js and sw.js; the kitchen-lok.1 parse test covers the new file; earlier: kitchen-7q8.3 C1 agrees (a queued change is sent once back online), kitchen-lok.3 C3 agrees (the cache name moves on); read: app.js flush, pull and the online handler, sw.js lines 3-4
 expected_diff_size: small (about 110 lines)
-test_ref:
+test_ref: tests/kitchen-lok.16.test.mjs
