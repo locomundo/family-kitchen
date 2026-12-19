@@ -9,3 +9,4 @@
 | kitchen-lok.3 | 2026-12-15 | human | no | none | The draft left the ratings out of the offline copy; the human wants them in | missed-intent | sonnet | other | none |
 | kitchen-lok.3 | 2026-12-15 | second-look | no | none | loadCache read localStorage outside its try, so a browser that blocks storage would stop the app at the start | trap | sonnet | other | C2 |
 | kitchen-lok.3 | 2026-12-15 | review | no | none | README.md Offline line is one sentence of about 40 words | other | sonnet | other | none |
+| kitchen-lok.16 | 2026-12-15 | bug | no | none | With no internet and an expired sign-in, the app shows the sign-in page instead of the saved copy | trap | sonnet | other | none |

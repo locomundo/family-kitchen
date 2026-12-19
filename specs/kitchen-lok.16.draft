@@ -1,0 +1,30 @@
+id: kitchen-lok.16
+epic: kitchen-lok
+story: "With no internet, the app opens with the saved recipes, plan and shopping list even when the sign-in has run out, so the family can use it in the supermarket hours after the last visit."
+intent: >-
+  A sign-in must be renewed over the internet after about an hour. With no internet the renewal
+  fails, the sign-in library reports "no session", and the app shows the sign-in page. The saved
+  copy is in the browser, but nobody can see it, and nobody can sign in without internet.
+  The sign-in itself is not lost: the library keeps it and renews it when the internet is back.
+in_scope:
+  - "session.js, a new file with pure functions: one reads the signed-in member (id and email) from the sign-in that the library keeps in the browser, and one decides what to show: the app or the sign-in page."
+  - "app.js: at the start, and when the library reports no session or cannot load, the app shows the saved copy when there is a saved copy and a kept sign-in. This does not wait for the library, which tries for about 25 seconds."
+  - "app.js: in this state a change is saved in the browser under the member's own email and waits in the queue. It is sent after the sign-in is renewed."
+  - "app.js: loading from Supabase waits for a renewed sign-in. Today the app also loads when the internet comes back without one, and could then show 'Not on the family list yet'."
+  - "sw.js: session.js is added to the SHELL list, and the cache name moves on, so installed phones fetch the new files."
+  - "Documentation: README.md in this repo, the Offline line and the file table."
+out_of_scope:
+  - "Inherited from the upkeep epic: work that has a name of its own and a demo."
+  - "Signing in with no internet: the first sign-in on a phone still needs internet."
+  - "A longer sign-in time in Supabase."
+  - "Signing out with no internet: it works as it does today."
+constraints:
+  - "Inherited from the upkeep epic: the story keeps its spec, its failing test and its review."
+  - "The sign-in page still shows after a sign-out, when Supabase refuses the sign-in, and on a phone with no kept sign-in or no saved copy."
+  - "A waiting change is never sent without a renewed sign-in: the database would refuse it, and the app would drop it."
+  - "Members who are signed in now stay signed in after the update."
+  - "A kept sign-in that is damaged, or a browser that blocks storage, counts as no kept sign-in and gives no error."
+  - "The test uses a made-up member and made-up data."
+acceptance_criteria:
+expected_diff_size: small (about 110 lines)
+test_ref:

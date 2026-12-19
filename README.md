@@ -13,7 +13,8 @@ It works on laptop and phone, and can be added to the phone's home screen.
   - The publishable key in `config.js` is meant to be public. It identifies the project; it doesn't grant access.
 - **Offline:** the app keeps a copy of the data in the browser: recipes, plan, shopping list, ratings and food rules.
   The food tags and the suggested phases also work with no internet.
-  Changes made offline wait in a queue until the app is online again. `sw.js` keeps the app itself.
+  With no internet, the app opens with the saved copy when the browser keeps a sign-in, even after the sign-in has run out.
+  Changes made offline wait in a queue. They are sent only after the sign-in is renewed over the internet. `sw.js` keeps the app itself.
 - **Recipes aren't in this repo.** The book's recipes are private: they live only in Supabase and in the
   git-ignored `private/` folder on my laptop.
 
@@ -23,6 +24,7 @@ It works on laptop and phone, and can be added to the phone's home screen.
 | `shopping.js` | Reads ingredient lines ("2 tins chickpeas") and adds them up for the shopping list |
 | `foods.js` | Tells, for one ingredient line, which phases a food is avoided or limited in (`matchFoods(line, rules)`), names the phases (`phaseLabel`, `phaseTags`), and suggests which phase boxes the recipe form ticks (`suggestPhases`); a box changed by hand stays as it is |
 | `cache.js` | Turns the app's data into the text saved in the browser (`cacheText`) and reads it back (`readCache`); a copy from an older app loads with empty food rules and ratings |
+| `session.js` | Reads the member from the sign-in kept in the browser (`keptMember`), decides whether to show the app or the sign-in page at the start (`startView`), and says when changes may go to Supabase (`syncState`): only after the sign-in is renewed |
 | `config.js` | Supabase project URL and publishable key, and the sign-in mode |
 | `supabase/schema.sql` | Database tables, access rules and the photo bucket. Safe to run again. |
 | `tools/migrate-phases.mjs` | Writes `supabase/migrate-phases.sql` (`node tools/migrate-phases.mjs`) |
