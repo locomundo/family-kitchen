@@ -1,5 +1,6 @@
 import { buildList, parseLine, SECTIONS } from "./shopping.js";
 import { cacheText, readCache } from "./cache.js";
+import { keptMember, startView, syncState } from "./session.js";
 import { phaseLabel, phaseTags, groupedFoodTags, suggestPhases } from "./foods.js";
 
 /* ---------- Setup ---------- */
@@ -20,7 +21,7 @@ const S = {
   tab: "plan", week: weekStart(todayISO()),
   recipes: [], plan: [], grocery: [], ratings: [], members: [], foodRules: [],
   q: "", meal: "all", phase: 0, sort: "az", hideDone: false,
-  user: null, ready: false,
+  user: null, renewed: null, ready: false,
 };
 let sb = null;
 
@@ -77,7 +78,7 @@ function del(table, id) {
 
 let flushing = false;
 async function flush() {
-  if (DEMO || flushing || !sb || !S.user) return;
+  if (DEMO || flushing || !sb || !S.user || syncState({ renewed: S.renewed, member: S.user }) === "wait") return;
   flushing = true;
   try {
     let box = outbox();
@@ -100,7 +101,7 @@ async function flush() {
 const isNetwork = (e) => !navigator.onLine || /fetch|network|Failed to fetch|Load failed/i.test(e?.message || "");
 
 async function pull() {
-  if (DEMO) return;
+  if (DEMO || syncState({ renewed: S.renewed, member: S.user }) === "wait") return;
   const out = {};
   S.loadError = "";
   const me = await sb.from("members").select("*");
@@ -161,17 +162,26 @@ function showStatus() {
 }
 
 /* ---------- Auth ---------- */
+// The member from the sign-in the library keeps in the browser, when the saved copy can be shown with it.
+function offlineMember() {
+  try {
+    const member = keptMember(localStorage.getItem(`sb-${new URL(CFG.supabaseUrl).hostname.split(".")[0]}-auth-token`));
+    const saved = !!localStorage.getItem(CACHE_KEY);
+    return startView({ saved, member, signedOut: false, refused: false }) === "app" ? member : null;
+  } catch { return null; }
+}
 async function startAuth() {
   const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
   sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   sb.auth.onAuthStateChange((_ev, session) => {
-    const was = S.user?.id;
-    S.user = session?.user || null;
-    if (S.user && S.user.id !== was) { S.ready = true; render(); setTimeout(() => { pull().then(flush); subscribe(); }, 0); }
+    const was = S.renewed?.id;
+    S.renewed = session?.user || null;
+    S.user = S.renewed || (_ev === "SIGNED_OUT" ? null : offlineMember());
+    if (S.renewed && S.renewed.id !== was) { S.ready = true; render(); setTimeout(() => { pull().then(flush); subscribe(); }, 0); }
     if (!S.user) { S.ready = true; render(); }
   });
   const { data } = await sb.auth.getSession();
-  if (!data.session) { S.ready = true; render(); }
+  if (!data.session) { S.user = offlineMember(); S.ready = true; render(); }
 }
 
 function viewLogin() {
@@ -630,7 +640,7 @@ document.addEventListener("click", async (ev) => {
     case "sharelist": shareList(); break;
     case "usepw": S.usePw = !S.usePw; render(); break;
     case "pw": S.changePw = !S.changePw; render(); break;
-    case "logout": await sb.auth.signOut(); localStorage.removeItem(CACHE_KEY); localStorage.removeItem(OUTBOX_KEY); S.recipes = []; S.plan = []; S.grocery = []; S.ratings = []; S.foodRules = []; S.notMember = false; S.loginEmail = null; render(); break;
+    case "logout": await sb.auth.signOut(); S.renewed = null; localStorage.removeItem(CACHE_KEY); localStorage.removeItem(OUTBOX_KEY); S.recipes = []; S.plan = []; S.grocery = []; S.ratings = []; S.foodRules = []; S.notMember = false; S.loginEmail = null; render(); break;
     case "login-reset": S.loginEmail = null; render(); break;
     case "close": closeModal(); break;
   }
@@ -726,6 +736,6 @@ document.getElementById("tabs").addEventListener("click", (ev) => { const b = ev
     }
     S.ready = true; render(); return;
   }
-  if (hadCache) { S.ready = true; render(); }
+  if (hadCache) { S.user = offlineMember(); S.ready = true; render(); }
   try { await startAuth(); } catch (e) { console.warn(e); S.ready = true; render(); toast("Offline: showing your saved copy"); }
 })();
